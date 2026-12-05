@@ -92,7 +92,13 @@ function asSources(value: unknown): ChatSource[] {
     if (!record) continue;
     const title = asString(record.title);
     const url = asString(record.url);
-    if (title && url) sources.push({ title, url });
+    if (!title?.trim() || !url) continue;
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol === 'https:' && !parsed.username && !parsed.password) {
+        sources.push({ title, url: parsed.href });
+      }
+    } catch { continue; }
   }
   return sources;
 }
