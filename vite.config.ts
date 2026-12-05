@@ -13,6 +13,7 @@ import { SCHEDULE_CALENDAR_ENDPOINT, SCHEDULE_SEARCH_ENDPOINT } from './src/api/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const target = env.ASSISTANT_URL;
+  const scheduleTarget = env.ASSISTANT_SCHEDULE_URL || target;
   const key = env.ASSISTANT_KEY;
   const assistantChecksSession = Boolean(target) && env.ASSISTANT_SESSION_AUTH === 'true';
   const identity = env.IDENTITY_URL || 'http://127.0.0.1:8084';
@@ -24,9 +25,9 @@ export default defineConfig(({ mode }) => {
     options,
   );
 
-  function assistantProxy(checkSession: boolean): ProxyOptions {
+  function assistantProxy(upstream: string, checkSession: boolean): ProxyOptions {
     return {
-      target,
+      target: upstream,
       changeOrigin: true,
       headers: key ? { 'X-Assistant-Key': key } : {},
       configure: (proxy) => {
@@ -53,7 +54,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       academicProxy(env.ACADEMIC_GATEWAY_URL, env.ACADEMIC_MCP_KEY, origin),
-      protectAssistant(identity, origin, Boolean(target)),
+      protectAssistant(identity, origin, Boolean(scheduleTarget)),
     ],
     customLogger: logger,
     resolve: {
@@ -66,9 +67,11 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '/api/auth': { target: identity, changeOrigin: true },
         ...(target ? {
-          '^/api/ai/chat(?:/stream)?$': assistantProxy(assistantChecksSession),
+          '^/api/ai/chat(?:/stream)?$': assistantProxy(target, assistantChecksSession),
+        } : {}),
+        ...(scheduleTarget ? {
           [`^(?:${SCHEDULE_SEARCH_ENDPOINT}|${SCHEDULE_CALENDAR_ENDPOINT})(?:\\?|$)`]: {
-            ...assistantProxy(true),
+            ...assistantProxy(scheduleTarget, true),
             proxyTimeout: 22_000,
           },
         } : {}),

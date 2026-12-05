@@ -13,6 +13,31 @@ import { createServer } from 'node:http';
 
 const PORT = Number(process.env.PORT ?? 8787);
 const conversations = new Map();
+const identity = process.env.DEMO_IDENTITY_URL;
+const contextTtl = 30 * 60 * 1000;
+const contextLimit = 256;
+
+function jsonResponse(res, status, body) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(body));
+}
+
+async function sessionOwner(req) {
+  const headers = {};
+  if (req.headers.authorization) headers.Authorization = req.headers.authorization;
+  else if (req.headers.cookie) headers.Cookie = req.headers.cookie;
+  const response = await fetch(new URL('/api/auth/session', identity), {
+    headers, redirect: 'error', signal: AbortSignal.timeout(3000),
+  });
+  if (!response.ok) {
+    await response.body?.cancel();
+    if (response.status === 401) return null;
+    throw new Error('identity_unavailable');
+  }
+  const profile = await response.json();
+  if (typeof profile?.id !== 'string' || !profile.id) throw new Error('identity_unavailable');
+  return profile.id;
+}
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -110,8 +135,30 @@ function pick(message, previous) {
 }
 
 async function chat(req, res, streaming) {
+  let owner = null;
+  if (identity) {
+    try {
+      owner = await sessionOwner(req);
+    } catch {
+      jsonResponse(res, 503, { error: 'identity_unavailable' });
+      return;
+    }
+    if (!owner) {
+      jsonResponse(res, 401, { error: 'session_required' });
+      return;
+    }
+  }
   const chunks = [];
-  for await (const chunk of req) chunks.push(chunk);
+  let bytes = 0;
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+    bytes += chunk.length;
+    if (bytes > 64 * 1024) {
+      jsonResponse(res, 413, { error: 'request_too_large' });
+      req.resume();
+      return;
+    }
+    chunks.push(chunk);
+  }
   const raw = Buffer.concat(chunks).toString('utf8');
 
   let body;
@@ -122,28 +169,37 @@ async function chat(req, res, streaming) {
     res.end(JSON.stringify({ error: 'invalid_arguments', message: 'Тело запроса — не JSON' }));
     return;
   }
-
-  const message = typeof body.message === 'string' ? body.message : '';
-  if (raw.length > 64 * 1024) {
-    res.writeHead(413);
-    res.end();
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    jsonResponse(res, 400, { error: 'invalid_arguments', message: 'Ожидается JSON-объект' });
     return;
   }
+
+  const message = typeof body.message === 'string' ? body.message : '';
   if (message.trim() === '') {
     res.writeHead(400, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ error: 'invalid_arguments', message: 'Пустое сообщение' }));
     return;
   }
 
-  const conversationId = body.conversationId ?? crypto.randomUUID();
-  const previous = conversations.get(conversationId) ?? {};
+  const now = Date.now();
+  for (const [id, conversation] of conversations) {
+    if (now - conversation.updatedAt >= contextTtl) conversations.delete(id);
+  }
+  const requestedId = body.conversationId;
+  const existing = conversations.get(requestedId);
+  if (requestedId != null && (!existing || existing.owner !== owner)) {
+    jsonResponse(res, 404, { error: 'conversation_not_found' });
+    return;
+  }
+  const conversationId = requestedId ?? crypto.randomUUID();
+  const previous = existing?.context ?? {};
   const plan = pick(message, previous);
-  conversations.set(conversationId, { ...previous, ...(plan.remember ?? {}) });
+  conversations.delete(conversationId);
+  conversations.set(conversationId, { owner, updatedAt: now, context: { ...previous, ...(plan.remember ?? {}) } });
+  if (conversations.size > contextLimit) conversations.delete(conversations.keys().next().value);
   if (!streaming) {
     const sources = plan.kind === 'rasp' ? SOURCES_RASP : plan.kind === 'docs' ? SOURCES_DOCS : [];
-    const message = [plan.answer, ...sources.map(({ title, url }) => `${title}: ${url}`)].join('\n');
-    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-    res.end(JSON.stringify({ message, conversationId }));
+    jsonResponse(res, 200, { message: plan.answer, conversationId, sources });
     return;
   }
 
@@ -183,7 +239,13 @@ async function chat(req, res, streaming) {
 
 const server = createServer(async (req, res) => {
   if (req.method === 'POST' && (req.url === '/api/ai/chat/stream' || req.url === '/api/ai/chat')) {
-    await chat(req, res, req.url.endsWith('/stream'));
+    try {
+      await chat(req, res, req.url.endsWith('/stream'));
+    } catch {
+      if (res.destroyed) return;
+      if (res.headersSent) res.end();
+      else jsonResponse(res, 503, { error: 'chat_unavailable' });
+    }
     return;
   }
 
