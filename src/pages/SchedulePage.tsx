@@ -1,6 +1,7 @@
 import { Icon } from '@/shared/ui/Icon';
 import { PageHeader } from '@/shared/ui/PageHeader';
 
+import { AcademicDemo } from './AcademicDemo';
 import { ScheduleCalendarEntry } from './ScheduleCalendar';
 import { ScheduleSearch } from './ScheduleSearch';
 
@@ -14,6 +15,7 @@ export function SchedulePage() {
           rasp.tpu.ru <Icon name="external" size={15} />
         </a>
       </PageHeader>
+      <AcademicDemo />
       <ScheduleCalendarEntry />
       <ScheduleSearch />
     </>

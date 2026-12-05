@@ -3,6 +3,7 @@ import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { createLogger, defineConfig, loadEnv } from 'vite';
 import type { ProxyOptions } from 'vite';
+import { academicProxy } from './tools/academic-proxy.ts';
 import { protectAssistant } from './tools/protect-assistant.ts';
 import { SCHEDULE_CALENDAR_ENDPOINT, SCHEDULE_SEARCH_ENDPOINT } from './src/api/schedule.ts';
 
@@ -49,7 +50,11 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-    plugins: [react(), protectAssistant(identity, origin, Boolean(target))],
+    plugins: [
+      react(),
+      academicProxy(env.ACADEMIC_GATEWAY_URL, env.ACADEMIC_MCP_KEY, origin),
+      protectAssistant(identity, origin, Boolean(target)),
+    ],
     customLogger: logger,
     resolve: {
       alias: {
