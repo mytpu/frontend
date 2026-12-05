@@ -5,11 +5,10 @@ import { Icon } from '@/shared/ui/Icon';
 
 import type { BoardApi, BoardItem, WidgetId } from './boardStore';
 import { widgetMeta } from './boardStore';
+import { AcademicWidget } from './widgets/AcademicWidget';
 import { DeadlinesWidget } from './widgets/DeadlinesWidget';
 import { InboxWidget } from './widgets/InboxWidget';
-import { MarksWidget } from './widgets/MarksWidget';
 import { RequestsWidget } from './widgets/RequestsWidget';
-import { TodayWidget } from './widgets/TodayWidget';
 
 import './Board.css';
 
@@ -18,13 +17,13 @@ const SIZES = ['S', 'M', 'L'] as const;
 function widgetFor(item: BoardItem) {
   switch (item.id) {
     case 'today':
-      return <TodayWidget size={item.size} />;
+      return <AcademicWidget resource="schedule" size={item.size} />;
     case 'deadlines':
       return <DeadlinesWidget size={item.size} />;
     case 'inbox':
       return <InboxWidget size={item.size} />;
     case 'marks':
-      return <MarksWidget size={item.size} />;
+      return <AcademicWidget resource="grades" size={item.size} />;
     case 'requests':
       return <RequestsWidget size={item.size} />;
     default:

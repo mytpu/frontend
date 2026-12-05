@@ -1,3 +1,5 @@
+import { useSearchParams } from 'react-router-dom';
+
 import { Icon } from '@/shared/ui/Icon';
 import { PageHeader } from '@/shared/ui/PageHeader';
 
@@ -8,6 +10,9 @@ import { ScheduleSearch } from './ScheduleSearch';
 import './schedule.css';
 
 export function SchedulePage() {
+  const [params] = useSearchParams();
+  const academic = params.get('academic');
+  const initial = academic === 'grades' || academic === 'attendance' ? academic : 'schedule';
   return (
     <>
       <PageHeader title="Расписание">
@@ -15,7 +20,7 @@ export function SchedulePage() {
           rasp.tpu.ru <Icon name="external" size={15} />
         </a>
       </PageHeader>
-      <AcademicDemo />
+      <AcademicDemo key={initial} initial={initial} />
       <ScheduleCalendarEntry />
       <ScheduleSearch />
     </>

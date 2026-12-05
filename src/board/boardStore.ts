@@ -34,7 +34,7 @@ export interface BoardApi {
 }
 
 export const WIDGETS: WidgetMeta[] = [
-  { id: 'today', title: 'Сегодня', service: 'rasp', serviceLabel: 'Расписание', defaultSize: 'L' },
+  { id: 'today', title: 'Моё расписание', service: 'rasp', serviceLabel: 'Расписание', defaultSize: 'L' },
   { id: 'deadlines', title: 'Дедлайны', service: 'moodle', serviceLabel: 'Moodle', defaultSize: 'M' },
   { id: 'inbox', title: 'Почта и курсы', service: 'mail', serviceLabel: 'Почта', defaultSize: 'M' },
   { id: 'marks', title: 'Оценки', service: 'lk', serviceLabel: 'Личный кабинет', defaultSize: 'M' },

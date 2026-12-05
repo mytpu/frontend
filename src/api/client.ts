@@ -1,5 +1,5 @@
 import { streamChat } from './chat';
-import { DEADLINES, INBOX, MARKS, REQUESTS, STUDENT, agendaFixture, todayFixture } from './mock/board';
+import { DEADLINES, INBOX, REQUESTS, STUDENT, agendaFixture } from './mock/board';
 import { ACCESS_APPS, NOTIFICATIONS, QUICK_ACTIONS, SERVICES } from './mock/services';
 import type { ChatEvent } from './types';
 import type {
@@ -8,12 +8,10 @@ import type {
   AppNotification,
   Deadline,
   InboxItem,
-  Marks,
   QuickAction,
   Request,
   Service,
   Student,
-  TodayData,
 } from './types';
 
 /* Единственный шов между экранами и источниками данных.
@@ -61,10 +59,6 @@ export const api = {
     return answer(STUDENT);
   },
 
-  today(): Promise<TodayData> {
-    return answer(todayFixture());
-  },
-
   agenda(offset = 0): Promise<AgendaData> {
     return answer(agendaFixture(offset));
   },
@@ -78,10 +72,6 @@ export const api = {
 
   inbox(): Promise<InboxItem[]> {
     return answer(demoState === 'empty' ? [] : INBOX);
-  },
-
-  marks(): Promise<Marks> {
-    return answer(MARKS);
   },
 
   requests(): Promise<Request[]> {
