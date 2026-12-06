@@ -200,7 +200,7 @@ export function useChat(): ChatApi {
       {
         id: newId(),
         role: 'assistant',
-        text: 'Черновик заявки. Отправку подтверждаете вы — и только она уходит в сервис.',
+        text: 'Проверьте поля и подтвердите черновик для текущего сеанса.',
         status: null,
         cards: [],
         sources: [],

@@ -3,7 +3,7 @@ import { useEffect, type ReactNode } from 'react';
 import { useAsync } from '@/shared/lib/useAsync';
 import { Logo } from '@/shared/ui/Logo';
 
-import { loadViewer, SESSION_EXPIRED, ViewerContext } from './session';
+import { loadViewer, SESSION_CHANNEL, SESSION_EXPIRED, ViewerContext } from './session';
 
 import './signin.css';
 
@@ -13,9 +13,12 @@ export function SessionGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const recheckRestoredPage = (event: PageTransitionEvent) => { if (event.persisted) reload(); };
+    const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(SESSION_CHANNEL);
+    if (channel) channel.onmessage = ({ data }) => { if (data === SESSION_EXPIRED) reload(); };
     window.addEventListener(SESSION_EXPIRED, reload);
     window.addEventListener('pageshow', recheckRestoredPage);
     return () => {
+      channel?.close();
       window.removeEventListener(SESSION_EXPIRED, reload);
       window.removeEventListener('pageshow', recheckRestoredPage);
     };

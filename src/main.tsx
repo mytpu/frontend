@@ -7,6 +7,13 @@ import { ThemeProvider } from '@/shared/theme/ThemeProvider';
 import '@/design/tokens.css';
 import '@/design/base.css';
 
+try {
+  // Удаляем черновики, оставленные в браузере предыдущими версиями демо.
+  localStorage.removeItem('mytpu.draft.v1');
+} catch {
+  // Браузер может запретить доступ к хранилищу.
+}
+
 const root = document.getElementById('root');
 if (!root) throw new Error('Не найден #root в index.html');
 

@@ -8,6 +8,7 @@ export interface Viewer {
 
 export const ViewerContext = createContext<Viewer | null>(null);
 export const SESSION_EXPIRED = 'mytpu:session-expired';
+export const SESSION_CHANNEL = 'mytpu:session';
 
 export function useViewer(): Viewer {
   const viewer = useContext(ViewerContext);
@@ -30,5 +31,10 @@ export async function logout(): Promise<void> {
   const response = await fetch('/api/auth/logout', { method: 'POST' });
   if (!response.ok) throw new Error('Не удалось завершить сессию. Попробуйте снова.');
   const { redirect } = (await response.json()) as { redirect: string };
+  if (typeof BroadcastChannel !== 'undefined') {
+    const channel = new BroadcastChannel(SESSION_CHANNEL);
+    channel.postMessage(SESSION_EXPIRED);
+    channel.close();
+  }
   window.location.assign(redirect);
 }
