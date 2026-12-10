@@ -11,7 +11,7 @@ export function AcademicWidget({ resource, size }: { resource: 'schedule' | 'gra
   const { state, reload } = useAcademic(resource);
   const title = resource === 'schedule' ? 'Моё расписание' : 'Оценки';
   return <Card title={title} className={`widget widget--${size.toLowerCase()}`}
-    badge={state.status === 'ready' ? <Chip tone="demo">Демо</Chip> : undefined}>
+    badge={state.status === 'ready' && state.data.source === 'mock' ? <Chip tone="demo">Демо</Chip> : undefined}>
     {state.status === 'loading' ? <Skeleton lines={2} /> : null}
     {state.status === 'absent' ? <p className="widget__empty">Учебные данные не настроены на этом стенде.</p> : null}
     {state.status === 'error'

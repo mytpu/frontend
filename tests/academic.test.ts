@@ -5,6 +5,19 @@ import { test } from 'node:test';
 import type { ViteDevServer } from 'vite';
 
 import { academicProxy } from '../tools/academic-proxy.ts';
+import { loadAcademic } from '../src/api/academic.ts';
+
+test('клиент различает реальные и демонстрационные учебные данные', async (t) => {
+  const items = [{ subject: 'Алгебра', score: 72, maxScore: 100 }];
+  let source = 'tpu';
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ source, items }));
+  const signal = new AbortController().signal;
+  assert.deepEqual(await loadAcademic('grades', signal), { resource: 'grades', source: 'tpu', items });
+  source = 'mock';
+  assert.deepEqual(await loadAcademic('grades', signal), { resource: 'grades', source: 'mock', items });
+  source = 'other';
+  await assert.rejects(loadAcademic('grades', signal));
+});
 
 test('учебный маршрут использует ключ приложения и отдельную сессию', async (t) => {
   const origin = 'http://localhost:5173';
