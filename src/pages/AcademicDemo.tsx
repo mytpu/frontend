@@ -15,7 +15,9 @@ export function AcademicDemo({ initial = 'schedule' }: { initial?: AcademicResou
   const { state, reload } = useAcademic(resource, visit);
   if (state.status === 'absent') return null;
 
-  return <Card title="Личные учебные данные" badge={<Chip tone="demo">Демонстрационные данные</Chip>}>
+  return <Card title="Личные учебные данные"
+    badge={state.status === 'ready' && state.data.source === 'mock'
+      ? <Chip tone="demo">Демонстрационные данные</Chip> : undefined}>
     <div className="agenda">
       <div className="agenda__nav" role="group" aria-label="Учебные разделы">
         {(Object.keys(sections) as AcademicResource[]).map((value) =>

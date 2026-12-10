@@ -17,7 +17,7 @@ interface AcademicRecords {
 }
 
 export type AcademicData = {
-  [Resource in AcademicResource]: { resource: Resource; items: AcademicRecords[Resource] }
+  [Resource in AcademicResource]: { resource: Resource; source: 'mock' | 'tpu'; items: AcademicRecords[Resource] }
 }[AcademicResource];
 
 export async function loadAcademic(resource: AcademicResource, signal: AbortSignal): Promise<AcademicData | null> {
@@ -25,18 +25,18 @@ export async function loadAcademic(resource: AcademicResource, signal: AbortSign
     credentials: 'same-origin',
     headers: { Accept: 'application/json' },
     cache: 'no-store',
-    signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
   });
   if (response.status === 404 || (response.ok && response.headers.get('Content-Type')?.startsWith('text/html'))) {
     return null;
   }
   if (!response.ok) throw new AcademicError(response.status);
   const data = await response.json() as { source?: string; items?: unknown } | null;
-  if (data?.source !== 'mock' || !Array.isArray(data.items) ||
+  if ((data?.source !== 'mock' && data?.source !== 'tpu') || !Array.isArray(data.items) ||
       !data.items.every((item: unknown) => validItem(resource, item))) {
     throw new AcademicError(503);
   }
-  return { resource, items: data.items } as AcademicData;
+  return { resource, source: data.source, items: data.items } as AcademicData;
 }
 
 function validItem(resource: AcademicResource, item: unknown): boolean {
