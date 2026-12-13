@@ -1,8 +1,11 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 import { academicDayLabel, type AcademicData, type AcademicResource } from '@/api/academic';
 import { useAcademic } from '@/api/useAcademic';
 import { Card, Chip, ErrorBlock } from '@/shared/ui/Card';
+
+import './schedule-switch.css';
 
 const sections: Record<AcademicResource, string> = {
   schedule: 'Расписание',
@@ -44,8 +47,17 @@ function AcademicRows({ data }: { data: AcademicData }) {
         <span className="agenda__time">{lesson.start} – {lesson.end}</span>
         <span className="agenda__body">
           <span className="agenda__subject">{lesson.subject}</span>
-          <span className="agenda__meta">{[academicDayLabel(lesson.dayOfWeek),
-            lesson.room ? `ауд. ${lesson.room}` : null].filter(Boolean).join(' · ')}</span>
+          <span className="agenda__meta">
+            {academicDayLabel(lesson.dayOfWeek)}
+            {lesson.room ? (
+              <>
+                {' · ауд. '}
+                <Link className="agenda__link" to={`/map?room=${encodeURIComponent(lesson.room)}`}>
+                  {lesson.room}
+                </Link>
+              </>
+            ) : null}
+          </span>
         </span>
       </li>,
     )}</ol>;

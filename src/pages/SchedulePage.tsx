@@ -133,7 +133,11 @@ export function SchedulePage() {
               days={data.days}
               query={query}
               onQuery={setQuery}
-              onPick={(picked) => setSelected(picked.iso)}
+              onPick={(picked) => {
+                setSelected(picked.iso);
+                /* Выбранная строка закрывает панель результатов: дальше человек смотрит день. */
+                setQuery('');
+              }}
               onAsk={ask}
             />
           </div>
