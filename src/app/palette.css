@@ -27,6 +27,11 @@
   color: var(--ink-3);
 }
 
+/* Фокус рисуем на полосе поиска, а не прямоугольником вокруг самого поля. */
+.palette__form:has(:focus-visible) {
+  box-shadow: inset 0 -2px 0 var(--accent-bright);
+}
+
 .palette__input {
   flex: 1;
   height: 32px;
@@ -35,6 +40,10 @@
   background: none;
   color: var(--ink);
   font-size: 15px;
+}
+
+.palette__input:focus-visible {
+  outline: none;
 }
 
 .palette__input::placeholder {

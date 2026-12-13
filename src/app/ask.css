@@ -18,6 +18,7 @@
 
 .ask:focus-within {
   border-color: var(--accent-bright);
+  box-shadow: var(--shadow-2), 0 0 0 3px var(--accent-soft);
 }
 
 .ask__input {
@@ -29,6 +30,10 @@
   background: none;
   color: var(--ink);
   font-size: 13px;
+}
+
+.ask__input:focus-visible {
+  outline: none;
 }
 
 .ask__input::placeholder {

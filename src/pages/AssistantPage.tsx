@@ -10,6 +10,7 @@ import { Composer } from '@/assistant/Composer';
 import { useChat } from '@/assistant/useChat';
 
 import './pages.css';
+import '@/assistant/start.css';
 
 /* Сценарии, которые правда работают через шлюз: документы и расписание. */
 const SCENARIOS = [

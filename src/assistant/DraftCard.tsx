@@ -4,6 +4,7 @@ import { Stepper } from '@/shared/ui/Stepper';
 import type { Draft } from './useChat';
 
 import './cards.css';
+import './draft.css';
 
 interface DraftCardProps {
   draft: Draft;

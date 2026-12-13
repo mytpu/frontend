@@ -2,7 +2,7 @@
 
 .me {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(0, 260px);
+  grid-template-columns: auto minmax(0, 1fr);
   gap: var(--space-4);
   align-items: start;
   margin-bottom: var(--space-6);
@@ -18,9 +18,10 @@
   place-items: center;
   width: 56px;
   height: 56px;
+  border: 1px solid var(--avatar-line);
   border-radius: var(--r-pill);
-  background: var(--contrast);
-  color: var(--on-contrast);
+  background: var(--avatar-bg);
+  color: var(--avatar-fg);
   font-size: 17px;
   font-weight: 700;
 }
@@ -36,28 +37,6 @@
 
 .me__meta {
   color: var(--ink-2);
-  font-size: 13px;
-}
-
-.me__facts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding-left: var(--space-4);
-  border-left: 1px solid var(--line);
-}
-
-.me__facts dt {
-  color: var(--ink-3);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
-.me__facts dd {
-  margin: 0 0 var(--space-2);
   font-size: 13px;
 }
 
@@ -93,19 +72,60 @@
 }
 
 .theme-card__preview {
+  position: relative;
   width: 100%;
-  height: 46px;
+  height: 56px;
   margin-bottom: var(--space-2);
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--r-btn);
 }
 
+/* Мини-сцена «Оригами»: бумажный срез и карточка с фирменной полоской. */
 .theme-card__preview--light {
-  background: linear-gradient(135deg, #f3f5f6 0 55%, #ffffff 55% 100%);
+  background: #eef5f0;
+}
+
+.theme-card__preview--light::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(112deg, #f8fbf9 0 52%, #dcece2 52% 100%);
 }
 
 .theme-card__preview--graphite {
-  background: linear-gradient(135deg, #0c0c0e 0 55%, #2fcb53 55% 100%);
+  background: #0c0c0e;
+}
+
+.theme-card__preview--graphite::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(112deg, #161618 0 52%, #1b3324 52% 100%);
+}
+
+.theme-card__preview::after {
+  content: '';
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 44%;
+  height: 54%;
+  border: 1px solid;
+  border-radius: 3px;
+  border-top-width: 3px;
+}
+
+.theme-card__preview--light::after {
+  border-color: #cfe4d7;
+  border-top-color: #0b7a37;
+  background: #ffffff;
+}
+
+.theme-card__preview--graphite::after {
+  border-color: #2a2a2e;
+  border-top-color: #2fcb53;
+  background: #161618;
 }
 
 .theme-card__name {
@@ -201,14 +221,6 @@
 @media (max-width: 900px) {
   .me {
     grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  .me__facts {
-    grid-column: 1 / -1;
-    padding-left: 0;
-    border-left: 0;
-    border-top: 1px solid var(--line);
-    padding-top: var(--space-3);
   }
 
   .session {

@@ -1,73 +1,4 @@
-/* Переписка помощника: пустой экран, сообщения, продолжение диалога, поле ввода. */
-
-.chat {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  width: 100%;
-  max-width: none;
-}
-
-.start {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-6);
-  overflow: hidden;
-  border: 1px solid var(--line-tile);
-  border-radius: var(--r-card);
-  background: var(--surface);
-  box-shadow: var(--shadow-1);
-}
-
-.start__wall {
-  position: absolute;
-  inset: -24px;
-  opacity: 0.4;
-  mask-image: linear-gradient(90deg, transparent 18%, #000 62%, #000);
-}
-
-.start > :not(.start__wall) {
-  position: relative;
-  z-index: 1;
-}
-
-.start__title {
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-.start__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-}
-
-.chip-button {
-  height: 34px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--line-tile);
-  border-radius: var(--r-pill);
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 500;
-  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
-}
-
-.chip-button:hover {
-  border-color: var(--accent-bright);
-  color: var(--accent);
-}
-
-.chip-button--demo {
-  border-style: dashed;
-  color: var(--ink-2);
-}
+/* Переписка помощника: сообщения, продолжение диалога, поле ввода. */
 
 .thread {
   display: flex;
@@ -130,16 +61,6 @@
   font-size: 12px;
 }
 
-@keyframes dots {
-  0%,
-  100% {
-    opacity: 0.25;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
 .msg__text {
   font-size: 14px;
   line-height: 1.55;
@@ -188,6 +109,7 @@
 
 .composer:focus-within {
   border-color: var(--accent-bright);
+  box-shadow: var(--shadow-2), 0 0 0 3px var(--accent-soft);
 }
 
 .composer__field {
@@ -204,6 +126,10 @@
   line-height: 1.45;
   resize: none;
   field-sizing: content;
+}
+
+.composer__field:focus-visible {
+  outline: none;
 }
 
 .composer__field::placeholder {
@@ -227,7 +153,8 @@
 
 .composer__send:disabled {
   cursor: default;
-  opacity: 0.4;
+  background: var(--cta-muted-bg);
+  color: var(--cta-muted-fg);
 }
 
 .composer__stop {
@@ -271,3 +198,4 @@
     flex-wrap: wrap;
   }
 }
+

@@ -156,34 +156,22 @@
     gap: var(--space-4);
   }
 
-  .page-head__actions {
-    justify-content: flex-start;
-    width: 100%;
-  }
-
-  .search__label {
-    display: none;
-  }
-
-  .search {
-    padding: 0 var(--space-2);
-  }
-}
-
-@media (max-width: 900px) {
   .page-head__title {
     font-size: 22px;
   }
 
+  .page-head__actions {
+    justify-content: flex-start;
+    gap: var(--space-2);
+    width: 100%;
+  }
+
   .search {
     padding: 0 var(--space-2);
   }
 
+  .search__label,
   .search .kbd {
     display: none;
-  }
-
-  .page-head__actions {
-    gap: var(--space-2);
   }
 }

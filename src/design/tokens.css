@@ -3,6 +3,8 @@
    Стиль — «Оригами»: зелёная бумага, срез 12 px у кнопок, загнутый угол 24 px у плиток. */
 
 :root {
+  color-scheme: light;
+
   /* светлая */
   --bg: #f3f5f6;
   --surface: #ffffff;
@@ -22,6 +24,15 @@
 
   --contrast: #1e1e1e;
   --on-contrast: #ffffff;
+
+  /* аватар: в тёмной теме это графитовая подложка, а не белое пятно */
+  --avatar-bg: #1e1e1e;
+  --avatar-fg: #ffffff;
+  --avatar-line: transparent;
+
+  /* неактивная отправка: тише основного действия */
+  --cta-muted-bg: #dfe2e4;
+  --cta-muted-fg: #6a7076;
 
   --warn: #e8870e;
   --warn-text: #9a5b00;
@@ -72,6 +83,8 @@
 }
 
 :root[data-theme='graphite'] {
+  color-scheme: dark;
+
   --bg: #0c0c0e;
   --surface: #161618;
   --surface-2: #1e1e21;
@@ -88,8 +101,15 @@
   --accent-soft: #17291d;
   --on-accent: #0c0c0e;
 
-  --contrast: #f4f4f5;
-  --on-contrast: #0c0c0e;
+  --contrast: #2fcb53;
+  --on-contrast: #09150d;
+
+  --avatar-bg: #232328;
+  --avatar-fg: #e4e4e7;
+  --avatar-line: var(--line-tile);
+
+  --cta-muted-bg: #1e2922;
+  --cta-muted-fg: #526458;
 
   --warn: #fbbf24;
   --warn-text: #fbbf24;

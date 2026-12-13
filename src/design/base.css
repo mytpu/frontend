@@ -60,6 +60,24 @@ input {
   outline-offset: 2px;
 }
 
+/* Тонкий скроллбар в цвет темы: иначе в графите остаётся светлая полоса ОС. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-tile) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: var(--r-pill);
+  background: var(--line-tile);
+  background-clip: content-box;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

@@ -1,11 +1,12 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { App } from '@/app/App';
-import { ThemeProvider } from '@/shared/theme/ThemeProvider';
-
+/* Токены и база — первыми: иначе правила фокуса из base.css перебивают компонентные. */
 import '@/design/tokens.css';
 import '@/design/base.css';
+
+import { App } from '@/app/App';
+import { ThemeProvider } from '@/shared/theme/ThemeProvider';
 
 try {
   // Удаляем черновики, оставленные в браузере предыдущими версиями демо.
@@ -24,4 +25,3 @@ createRoot(root).render(
     </ThemeProvider>
   </StrictMode>,
 );
-
