@@ -1,0 +1,121 @@
+/* Пары дня: время, место, преподаватель и переход между корпусами. */
+
+.agenda__empty {
+  padding: var(--space-3) 0;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+.agenda__list {
+  display: flex;
+  flex-direction: column;
+}
+
+.agenda__pair {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: baseline;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+
+.agenda__pair:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.agenda__pair[data-now] {
+  padding-left: var(--space-3);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.agenda__time {
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.agenda__dash {
+  padding: 0 2px;
+}
+
+.agenda__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.agenda__subject {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.agenda__pair[data-now] .agenda__subject {
+  color: var(--accent);
+}
+
+.agenda__meta {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.agenda__link {
+  padding: 0;
+  color: var(--ink-2);
+  font-size: 12px;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 2px;
+}
+
+.agenda__link:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
+/* Переход между корпусами: короткая подсказка между двумя парами. */
+.agenda__gap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.agenda__gap-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.agenda__gap-route {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.agenda__gap-route:hover {
+  color: var(--accent);
+}
+
+/* Адрес корпуса — вторая строка места пары. */
+.agenda__body > .place {
+  margin-top: 2px;
+}
+
+@media (max-width: 900px) {
+  .agenda__pair {
+    grid-template-columns: 88px minmax(0, 1fr);
+  }
+}

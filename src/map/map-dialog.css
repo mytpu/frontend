@@ -18,6 +18,13 @@
   gap: var(--space-3);
 }
 
+.map-dialog__info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
 .map-dialog__meta {
   color: var(--ink-3);
   font-size: 12px;

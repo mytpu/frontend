@@ -9,10 +9,12 @@ import { useAsync } from '@/shared/lib/useAsync';
 import { Icon } from '@/shared/ui/Icon';
 import { PageHeader } from '@/shared/ui/PageHeader';
 
-import { BUILDINGS, KIND_LABEL, buildingById, buildingIdOfNumber, floorOf } from './buildings';
+import { BUILDINGS, KIND_LABEL, buildingById, buildingIdOfNumber, floorOf, routeBetween } from './buildings';
 import type { Building, BuildingKind } from './buildings';
+import { PlaceLinks } from './PlaceLinks';
 
 import './map.css';
+import './map-panel.css';
 
 const CampusMapScene = lazy(() => import('./CampusMapScene').then((module) => ({ default: module.CampusMapScene })));
 
@@ -56,6 +58,7 @@ export function CampusMapPage() {
   const room = params.get('room') ?? '';
   const active = buildingById(focus);
   const hop = today.state.status === 'ready' ? todayHop(today.state.data.pairs) : null;
+  const hopRoute = hop ? routeBetween(hop.fromId, hop.toId) : null;
   const floor = floorOf(room);
 
   const list = useMemo(() => {
@@ -114,6 +117,7 @@ export function CampusMapPage() {
                 {room ? ` · ауд. ${room}` : ''}
                 {floor ? `, ${floor} этаж` : ''}
               </p>
+              <PlaceLinks id={active.id} />
             </aside>
           ) : (
             <p className="map__hint">Клик по корпусу — подлёт камеры. Колёсико — масштаб.</p>
@@ -147,18 +151,22 @@ export function CampusMapPage() {
           </div>
 
           {hop ? (
-            <button
-              className="map__hop"
-              type="button"
-              onClick={() => select(hop.fromId, hop.from.room)}
-            >
-              <span className="map__hop-title">
-                {hop.from.building} → {hop.to.building} корпус
-              </span>
-              <span className="map__hop-meta">
-                {hop.from.end}–{hop.to.start} · перемена {hop.minutes} мин
-              </span>
-            </button>
+            <div className="map__hop-row">
+              <button className="map__hop" type="button" onClick={() => select(hop.fromId, hop.from.room)}>
+                <span className="map__hop-title">
+                  {buildingById(hop.fromId)?.title} → {buildingById(hop.toId)?.title}
+                </span>
+                <span className="map__hop-meta">
+                  {hop.from.end}–{hop.to.start} · перемена {hop.minutes} мин
+                </span>
+              </button>
+              {hopRoute ? (
+                <a className="map__hop-route" href={hopRoute} target="_blank" rel="noreferrer">
+                  Маршрут
+                  <Icon name="external" size={12} />
+                </a>
+              ) : null}
+            </div>
           ) : null}
 
           <ul className="map__list">
@@ -171,7 +179,10 @@ export function CampusMapPage() {
                   onClick={() => select(building.id)}
                 >
                   <span className="map__item-title">{building.title}</span>
-                  <span className="map__item-meta">{KIND_LABEL[building.kind]}</span>
+                  <span className="map__item-meta">
+                    {KIND_LABEL[building.kind]}
+                    {building.address ? ` · ${building.address}` : ''}
+                  </span>
                 </button>
               </li>
             ))}

@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { api } from '@/api/client';
@@ -13,6 +13,7 @@ import { PageHeader } from '@/shared/ui/PageHeader';
 
 import { AcademicDemo } from './AcademicDemo';
 import { ScheduleCalendarEntry } from './ScheduleCalendar';
+import { ScheduleDayList } from './ScheduleDayList';
 import { ScheduleSearch } from './ScheduleSearch';
 import { TpuSearch } from './TpuSearch';
 
@@ -31,17 +32,6 @@ interface MapTarget {
 function runningPair(day: ScheduleDay, now: number): string | null {
   if (!day.isToday) return null;
   return day.pairs.find((pair: Pair) => now >= minutesSinceMidnight(pair.start) && now < minutesSinceMidnight(pair.end))?.id ?? null;
-}
-
-/** Переход между корпусами: показываем только там, где парам действительно нужен переезд. */
-function gapBetween(previous: Pair, next: Pair): { minutes: number; from: string; to: string; toId: string | null } | null {
-  if (previous.building === next.building) return null;
-  return {
-    minutes: minutesSinceMidnight(next.start) - minutesSinceMidnight(previous.end),
-    from: previous.building,
-    to: next.building,
-    toId: buildingIdOfNumber(next.building),
-  };
 }
 
 export function SchedulePage() {
@@ -180,59 +170,12 @@ export function SchedulePage() {
               {running ? <Chip tone="ok">идёт</Chip> : null}
             </header>
 
-            {day.pairs.length === 0 ? (
-              <p className="agenda__empty">Пар нет</p>
-            ) : (
-              <ol className="agenda__list">
-                {day.pairs.map((pair, index) => {
-                  const gap = index > 0 ? gapBetween(day.pairs[index - 1], pair) : null;
-                  return (
-                    <Fragment key={pair.id}>
-                      {gap ? (
-                        <li className="agenda__gap">
-                          <span>
-                            перемена {gap.minutes} мин · корп. {gap.from} → {gap.to}
-                          </span>
-                          {gap.toId ? (
-                            <button className="agenda__gap-go" type="button" onClick={() => setMap({ id: gap.toId as string, room: pair.room })}>
-                              На карте
-                              <Icon name="arrow" size={13} />
-                            </button>
-                          ) : null}
-                        </li>
-                      ) : null}
-
-                      <li className="agenda__pair" data-now={pair.id === running || undefined}>
-                        <span className="agenda__time">
-                          {pair.start}
-                          <span className="agenda__dash" aria-hidden="true">
-                            –
-                          </span>
-                          {pair.end}
-                        </span>
-                        <span className="agenda__body">
-                          <span className="agenda__subject">{pair.subject}</span>
-                          <span className="agenda__meta">
-                            {pair.kind} ·{' '}
-                            <button className="agenda__link" type="button" onClick={() => openRoom(pair)}>
-                              ауд. {pair.room}, корп. {pair.building}
-                            </button>
-                            {pair.teacher ? (
-                              <>
-                                {' · '}
-                                <button className="agenda__link" type="button" onClick={() => setQuery(pair.teacher ?? '')}>
-                                  {pair.teacher}
-                                </button>
-                              </>
-                            ) : null}
-                          </span>
-                        </span>
-                      </li>
-                    </Fragment>
-                  );
-                })}
-              </ol>
-            )}
+            <ScheduleDayList
+              day={day}
+              running={running}
+              onOpenRoom={openRoom}
+              onTeacher={(teacher) => setQuery(teacher)}
+            />
           </div>
 
           <CampusMapDialog open={map !== null} onClose={() => setMap(null)} focus={map?.id ?? null} room={map?.room ?? ''} />

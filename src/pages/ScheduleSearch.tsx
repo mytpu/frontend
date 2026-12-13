@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import type { Pair, ScheduleDay } from '@/api/types';
+import { buildingById, buildingIdOfNumber } from '@/map/buildings';
 import { Icon } from '@/shared/ui/Icon';
 
 import './schedule-search.css';
@@ -85,20 +86,25 @@ export function ScheduleSearch({ days, query, onQuery, onPick, onAsk }: Schedule
           {scope === 'week' ? (
             matches.length > 0 ? (
               <ul className="find__list">
-                {matches.map(({ day, pair }) => (
-                  <li key={`${day.iso}-${pair.id}`}>
-                    <button className="find__row" type="button" onClick={() => onPick(day, pair)}>
-                      <span className="find__when">
-                        {day.weekday}, {day.dateLabel.split(' ')[0]} · {pair.start}
-                      </span>
-                      <span className="find__what">{pair.subject}</span>
-                      <span className="find__where">
-                        {pair.kind} · ауд. {pair.room}, корп. {pair.building}
-                        {pair.teacher ? ` · ${pair.teacher}` : ''}
-                      </span>
-                    </button>
-                  </li>
-                ))}
+                {matches.map(({ day, pair }) => {
+                  const address = buildingById(buildingIdOfNumber(pair.building))?.address;
+
+                  return (
+                    <li key={`${day.iso}-${pair.id}`}>
+                      <button className="find__row" type="button" onClick={() => onPick(day, pair)}>
+                        <span className="find__when">
+                          {day.weekday}, {day.dateLabel.split(' ')[0]} · {pair.start}
+                        </span>
+                        <span className="find__what">{pair.subject}</span>
+                        <span className="find__where">
+                          {pair.kind} · ауд. {pair.room}, корп. {pair.building}
+                          {address ? ` · ${address}` : ''}
+                          {pair.teacher ? ` · ${pair.teacher}` : ''}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
               <p className="find__note">

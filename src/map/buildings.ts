@@ -1,5 +1,5 @@
-/* Каталог объектов кампуса. Имена взяты из узлов модели campus.glb, ничего сверх них не выдумываем:
-   номер корпуса и тип видны, точный адрес появится вместе с API кампуса. */
+/* Каталог объектов кампуса. Имена взяты из узлов модели campus.glb, адреса — со страниц ТПУ
+   (wiki.tpu.ru и tpu.ru/sveden): адрес показываем только там, где он подтверждён. */
 
 export type BuildingKind = 'study' | 'dorm' | 'infra';
 
@@ -7,7 +7,21 @@ export interface Building {
   id: string;
   title: string;
   kind: BuildingKind;
+  address?: string;
 }
+
+const CITY = 'Томск, ';
+
+/* Подтверждённые адреса. Остальные корпуса — на кампусе вокруг пр. Ленина, 30,
+   но точный номер дома без API кампуса не выдумываем. */
+const ADDRESS: Record<string, string> = {
+  bldg_main: 'пр. Ленина, 30',
+  bldg_8: 'ул. Усова, 7',
+  bldg_9: 'ул. Аркадия Иванова, 4',
+  bldg_10: 'пр. Ленина, 2',
+  bldg_11: 'пр. Ленина, 2а',
+  bldg_ntb: 'ул. Белинского, 53а',
+};
 
 export const KIND_LABEL: Record<BuildingKind, string> = {
   study: 'Учебный корпус',
@@ -61,7 +75,8 @@ function titleOf(id: string, kind: BuildingKind): string {
 }
 
 function make(id: string, kind: BuildingKind): Building {
-  return { id, title: titleOf(id, kind), kind };
+  const address = ADDRESS[id];
+  return { id, title: titleOf(id, kind), kind, ...(address ? { address } : {}) };
 }
 
 export const BUILDINGS: Building[] = [
@@ -94,4 +109,36 @@ export function buildingHref(id: string, room?: string): string {
   const params = new URLSearchParams({ focus: id });
   if (room) params.set('room', room);
   return `/map?${params.toString()}`;
+}
+
+export interface MapLinks {
+  tgis: string;
+  yandex: string;
+}
+
+/** Ссылки наружу: 2ГИС открывает карточку адреса, Яндекс Карты сразу строят маршрут.
+    Без подтверждённого адреса ищем объект по названию, а не выдумываем улицу. */
+export function mapLinks(id: string | null | undefined): MapLinks | null {
+  const building = buildingById(id);
+  if (!building) return null;
+
+  const target = building.address ? `${CITY}${building.address}` : `${building.title}, ТПУ, Томск`;
+  const encoded = encodeURIComponent(target);
+  return {
+    tgis: `https://2gis.ru/tomsk/search/${encoded}`,
+    yandex: building.address
+      ? `https://yandex.ru/maps/?rtext=~${encoded}&rtt=auto`
+      : `https://yandex.ru/maps/?text=${encoded}`,
+  };
+}
+
+/** Пеший маршрут между двумя корпусами: нужен только когда оба адреса известны. */
+export function routeBetween(fromId: string | null | undefined, toId: string | null | undefined): string | null {
+  const from = buildingById(fromId);
+  const to = buildingById(toId);
+  if (!from?.address || !to?.address) return null;
+
+  const a = encodeURIComponent(`${CITY}${from.address}`);
+  const b = encodeURIComponent(`${CITY}${to.address}`);
+  return `https://yandex.ru/maps/?rtext=${a}~${b}&rtt=pd`;
 }

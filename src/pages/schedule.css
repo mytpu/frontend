@@ -1,4 +1,4 @@
-/* Расписание: полоса дат и список выбранного дня. */
+﻿/* Расписание: полоса дат и список выбранного дня. */
 
 .agenda {
   display: flex;
@@ -226,81 +226,7 @@
   text-transform: capitalize;
 }
 
-.agenda__empty {
-  padding: var(--space-3) 0;
-  color: var(--ink-3);
-  font-size: 13px;
-}
 
-.agenda__list {
-  display: flex;
-  flex-direction: column;
-}
-
-.agenda__pair {
-  display: grid;
-  grid-template-columns: 116px minmax(0, 1fr);
-  gap: var(--space-3);
-  align-items: baseline;
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--line);
-}
-
-.agenda__pair:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-
-.agenda__pair[data-now] {
-  padding-left: var(--space-3);
-  box-shadow: inset 3px 0 0 var(--accent);
-}
-
-.agenda__time {
-  color: var(--ink-3);
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.agenda__dash {
-  padding: 0 2px;
-}
-
-.agenda__body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.agenda__subject {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.agenda__pair[data-now] .agenda__subject {
-  color: var(--accent);
-}
-
-.agenda__meta {
-  color: var(--ink-3);
-  font-size: 12px;
-}
-
-@media (max-width: 900px) {
-  .agenda__days {
-    gap: 4px;
-  }
-
-  .agenda__day {
-    padding: var(--space-1) 0;
-  }
-
-  .agenda__pair {
-    grid-template-columns: 88px minmax(0, 1fr);
-  }
-}
 @media (max-width: 640px) {
   .agenda__range {
     display: none;
@@ -308,13 +234,5 @@
 
   .agenda__nav {
     gap: var(--space-1);
-  }
-
-  .agenda__wd {
-    font-size: 10px;
-  }
-
-  .agenda__num {
-    font-size: 13px;
   }
 }

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Dialog } from '@/shared/ui/Dialog';
 
 import { KIND_LABEL, buildingById, buildingHref, floorOf } from './buildings';
+import { PlaceLinks } from './PlaceLinks';
 
 import './map.css';
 import './map-dialog.css';
@@ -47,12 +48,15 @@ function Body({ focus, room, onClose }: BodyProps) {
       </div>
 
       <div className="map-dialog__foot">
-        <p className="map-dialog__meta">
-          {active ? active.title : 'Выберите корпус на карте'}
-          {active && room ? ` · ауд. ${room}` : ''}
-          {floor ? `, ${floor} этаж` : ''}
-          {active ? ` · ${KIND_LABEL[active.kind]}` : ''}
-        </p>
+        <div className="map-dialog__info">
+          <p className="map-dialog__meta">
+            {active ? active.title : 'Выберите корпус на карте'}
+            {active && room ? ` · ауд. ${room}` : ''}
+            {floor ? `, ${floor} этаж` : ''}
+            {active ? ` · ${KIND_LABEL[active.kind]}` : ''}
+          </p>
+          {active ? <PlaceLinks id={active.id} /> : null}
+        </div>
         <Link className="btn btn--contrast" to={buildingHref(selected ?? '', room)} onClick={onClose}>
           Открыть на весь экран
         </Link>
