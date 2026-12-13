@@ -134,9 +134,9 @@ export function AppShell() {
         </a>
 
         <aside className="rail">
-          <div className="rail__logo">
+          <NavLink className="rail__logo" to="/" end aria-label="Мой ТПУ — на главную">
             <Logo withText />
-          </div>
+          </NavLink>
 
           <nav className="rail__nav" aria-label="Основная навигация">
             {NAV.map((item) => (

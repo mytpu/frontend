@@ -39,7 +39,21 @@
 }
 
 .rail__logo {
+  display: block;
+  width: fit-content;
   padding: 0 var(--space-2) var(--space-2);
+  border-radius: var(--r-btn);
+  color: inherit;
+  text-decoration: none;
+}
+
+.rail__logo:hover .logo__text {
+  color: var(--accent);
+}
+
+.rail__logo:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .rail__nav {
