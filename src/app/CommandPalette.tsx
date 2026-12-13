@@ -9,8 +9,10 @@ export interface PaletteItem {
   id: string;
   title: string;
   group: string;
-  to: string;
   hint?: string;
+  /** Переход по адресу или действие на месте: тема, уведомления, настройка доски. */
+  to?: string;
+  run?: () => void;
 }
 
 interface CommandPaletteProps {
@@ -73,7 +75,8 @@ export function CommandPalette({ open, onClose, items }: CommandPaletteProps) {
     const item = results[index];
     if (!item) return;
     onClose();
-    navigate(item.to);
+    if (item.run) item.run();
+    else if (item.to) navigate(item.to);
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {

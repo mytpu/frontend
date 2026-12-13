@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 import { useViewer } from '@/auth/session';
 import { Chip } from '@/shared/ui/Card';
@@ -22,9 +22,24 @@ const dateFormat = new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'num
 
 export function HomePage() {
   const board = useBoard();
-  const [configOpen, setConfigOpen] = useState(false);
   const me = useViewer();
   const now = useNow();
+  const [params, setParams] = useSearchParams();
+
+  /* Настройка доски живёт в адресе: на неё ведёт палитра и её можно сохранить в закладку. */
+  const configOpen = params.get('board') === 'config';
+
+  function openConfig() {
+    const next = new URLSearchParams(params);
+    next.set('board', 'config');
+    setParams(next);
+  }
+
+  function closeConfig() {
+    const next = new URLSearchParams(params);
+    next.delete('board');
+    setParams(next, { replace: true });
+  }
 
   const dateLabel = dateFormat.format(now);
   const visible = board.items.filter((item) => item.visible);
@@ -33,7 +48,7 @@ export function HomePage() {
     <>
       <PageHeader eyebrow={dateLabel} title={`${greeting(now.getHours())}, ${me.name}`}>
         <Chip tone="demo">демо</Chip>
-        <button className="btn btn--outline" type="button" onClick={() => setConfigOpen(true)}>
+        <button className="btn btn--outline" type="button" onClick={openConfig}>
           <Icon name="settings" size={16} />
           Настроить доску
         </button>
@@ -48,14 +63,14 @@ export function HomePage() {
             Виджеты скрыты. Верните расписание и дедлайны — или соберите доску заново.
           </p>
           <div className="home__blank-actions">
-            <button className="btn btn--contrast" type="button" onClick={() => setConfigOpen(true)}>
+            <button className="btn btn--contrast" type="button" onClick={openConfig}>
               Выбрать виджеты
             </button>
           </div>
         </section>
       )}
 
-      <BoardConfigDialog open={configOpen} onClose={() => setConfigOpen(false)} board={board} />
+      <BoardConfigDialog open={configOpen} onClose={closeConfig} board={board} />
     </>
   );
 }

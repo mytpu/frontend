@@ -1,9 +1,11 @@
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 
 import { api } from '@/api/client';
 import type { ServiceId } from '@/api/types';
 import { useAsync } from '@/shared/lib/useAsync';
 import { Chip, ErrorBlock, Skeleton } from '@/shared/ui/Card';
+import { Dialog } from '@/shared/ui/Dialog';
 import { Icon } from '@/shared/ui/Icon';
 import type { IconName } from '@/shared/ui/Icon';
 import { PageHeader } from '@/shared/ui/PageHeader';
@@ -29,12 +31,32 @@ const PROMPT: Record<ServiceId, string> = {
   docs: 'Где найти инструкции для сотрудников ТПУ?',
 };
 
+interface Preview {
+  title: string;
+  text: string;
+  prompt: string;
+  url?: string;
+}
+
 export function ServicesPage() {
   const services = useAsync(api.services);
   const actions = useAsync(api.quickActions);
+  const [preview, setPreview] = useState<Preview | null>(null);
   const navigate = useNavigate();
 
-  const ask = (question: string) => navigate(`/assistant?q=${encodeURIComponent(question)}`);
+  function ask(prompt: string) {
+    setPreview(null);
+    navigate(`/assistant?q=${encodeURIComponent(prompt)}`);
+  }
+
+  function openDocs(subtitle: string) {
+    setPreview({
+      title: 'Инструкции',
+      text: `${subtitle}. Помощник ищет по devdocs.tpu.ru и отвечает со ссылкой на источник — можно уточнять вопрос прямо в диалоге.`,
+      prompt: PROMPT.docs,
+      url: 'https://devdocs.tpu.ru',
+    });
+  }
 
   return (
     <>
@@ -45,7 +67,18 @@ export function ServicesPage() {
           <h2 className="section__title">Спросить помощника</h2>
           <div className="actions">
             {actions.state.data.map((action) => (
-              <button key={action.id} className="action" type="button" onClick={() => ask(action.prompt)}>
+              <button
+                key={action.id}
+                className="action"
+                type="button"
+                onClick={() =>
+                  setPreview({
+                    title: action.title,
+                    text: 'Ответ придёт в диалоге: помощник найдёт пары, документы или статус заявки и даст ссылку на источник.',
+                    prompt: action.prompt,
+                  })
+                }
+              >
                 {action.title}
               </button>
             ))}
@@ -80,9 +113,14 @@ export function ServicesPage() {
                     {service.via === 'gateway' ? 'через шлюз' : 'только ссылка'}
                   </Chip>
 
-                  {service.via === 'gateway' ? (
-                    <button className="tile__action" type="button" onClick={() => ask(PROMPT[service.id])}>
-                      Спросить помощника
+                  {service.id === 'rasp' ? (
+                    <Link className="tile__action" to="/schedule">
+                      Открыть расписание
+                      <Icon name="arrow" size={15} />
+                    </Link>
+                  ) : service.id === 'docs' ? (
+                    <button className="tile__action" type="button" onClick={() => openDocs(service.subtitle)}>
+                      Показать инструкции
                       <Icon name="arrow" size={15} />
                     </button>
                   ) : (
@@ -97,6 +135,26 @@ export function ServicesPage() {
           </div>
         ) : null}
       </section>
+
+      <Dialog open={preview !== null} onClose={() => setPreview(null)} title={preview?.title ?? ''} variant="side">
+        {preview ? (
+          <div className="preview">
+            <p className="preview__text">{preview.text}</p>
+            <p className="preview__prompt">{preview.prompt}</p>
+            <div className="preview__actions">
+              <button className="btn btn--contrast" type="button" onClick={() => ask(preview.prompt)}>
+                Спросить помощника
+              </button>
+              {preview.url ? (
+                <a className="btn btn--outline" href={preview.url} target="_blank" rel="noreferrer">
+                  Открыть сайт
+                  <Icon name="external" size={15} />
+                </a>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+      </Dialog>
     </>
   );
 }

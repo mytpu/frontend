@@ -33,7 +33,6 @@ export function AskBar() {
         placeholder="Спросите помощника: «где ауд. 403?»"
         aria-label="Вопрос помощнику"
       />
-      <kbd className="kbd">Ctrl K</kbd>
       <button className="ask__send" type="submit" aria-label="Спросить помощника">
         <Icon name="send" size={18} />
       </button>

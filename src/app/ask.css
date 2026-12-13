@@ -62,8 +62,4 @@
     width: calc(100vw - 24px);
     padding-left: var(--space-3);
   }
-
-  .ask .kbd {
-    display: none;
-  }
 }

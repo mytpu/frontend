@@ -159,6 +159,33 @@
   font-size: 13px;
 }
 
+/* Боковая панель быстрого ответа: сначала превью, потом уже диалог. */
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.preview__text {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.preview__prompt {
+  padding: var(--space-3);
+  border: 1px dashed var(--line);
+  border-radius: var(--r-tile);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.preview__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
 .notice--danger {
   background: var(--danger-soft);
   color: var(--danger);

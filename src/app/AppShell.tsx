@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 
 import { api } from '@/api/client';
 import { initials, useViewer } from '@/auth/session';
@@ -28,6 +28,7 @@ export function AppShell() {
   const services = useAsync(api.services);
   const actions = useAsync(api.quickActions);
   const { mode, toggle } = useTheme();
+  const navigate = useNavigate();
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -46,12 +47,42 @@ export function AppShell() {
   }, [notifications.state, readIds]);
 
   const paletteItems = useMemo<PaletteItem[]>(() => {
+    const direct: PaletteItem[] = [
+      {
+        id: 'act-theme',
+        title: mode === 'light' ? 'Тема: графит' : 'Тема: светлая',
+        group: 'Действия',
+        hint: 'сменить оформление',
+        run: toggle,
+      },
+      {
+        id: 'act-board',
+        title: 'Настроить доску',
+        group: 'Действия',
+        hint: 'скрыть или вернуть виджеты',
+        run: () => navigate('/?board=config'),
+      },
+      {
+        id: 'act-bell',
+        title: 'Уведомления',
+        group: 'Действия',
+        hint: unread ? `непрочитанных: ${unread}` : 'открыть ленту',
+        run: () => setDrawerOpen(true),
+      },
+    ];
+
     const pages: PaletteItem[] = NAV.map((item) => ({
       id: `page-${item.to}`,
       title: item.label,
       group: 'Разделы',
       to: item.to,
     }));
+
+    const buildings: PaletteItem[] = [
+      { id: 'map-10', title: 'Корпус 10', group: 'Кампус', hint: 'на карте', to: '/map?focus=bldg_10' },
+      { id: 'map-main', title: 'Главный корпус', group: 'Кампус', hint: 'на карте', to: '/map?focus=bldg_main' },
+      { id: 'map-ntb', title: 'НТБ', group: 'Кампус', hint: 'на карте', to: '/map?focus=bldg_ntb' },
+    ];
 
     const serviceItems: PaletteItem[] =
       services.state.status === 'ready'
@@ -75,8 +106,8 @@ export function AppShell() {
           }))
         : [];
 
-    return [...pages, ...serviceItems, ...askItems];
-  }, [services.state, actions.state]);
+    return [...direct, ...pages, ...buildings, ...serviceItems, ...askItems];
+  }, [actions.state, mode, navigate, services.state, toggle, unread]);
 
   const shell = useMemo(
     () => ({
