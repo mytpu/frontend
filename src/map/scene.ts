@@ -53,7 +53,8 @@ export function createCampusScene(host: HTMLElement, options: CampusSceneOptions
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, narrow ? 1.5 : 2));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  /* PCFSoftShadowMap убрали в three r187: остаётся PCF, мягкость даёт карта теней 2048. */
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   host.append(renderer.domElement);
 
   const scene = new THREE.Scene();
