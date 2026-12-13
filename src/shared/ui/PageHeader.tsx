@@ -24,21 +24,23 @@ export function PageHeader({ eyebrow, title, children }: PageHeaderProps) {
       </div>
 
       <div className="page-head__actions">
-        {children}
-        <button className="search search--button" type="button" onClick={openPalette}>
-          <Icon name="search" size={18} />
-          <span className="search__label">Поиск</span>
-          <kbd className="kbd">Ctrl K</kbd>
-        </button>
-        <button
-          className="icon-button"
-          type="button"
-          onClick={openNotifications}
-          aria-label={unread ? `Уведомления: ${unread} новых` : 'Уведомления'}
-        >
-          <Icon name="bell" size={18} />
-          {unread ? <span className="icon-button__badge">{unread}</span> : null}
-        </button>
+        {children ? <div className="page-head__primary">{children}</div> : null}
+        <div className="page-head__tools">
+          <button className="search search--button" type="button" onClick={openPalette}>
+            <Icon name="search" size={18} />
+            <span className="search__label">Поиск</span>
+            <kbd className="kbd">Ctrl K</kbd>
+          </button>
+          <button
+            className="icon-button"
+            type="button"
+            onClick={openNotifications}
+            aria-label={unread ? `Уведомления: ${unread} новых` : 'Уведомления'}
+          >
+            <Icon name="bell" size={18} />
+            {unread ? <span className="icon-button__badge">{unread}</span> : null}
+          </button>
+        </div>
       </div>
     </header>
   );

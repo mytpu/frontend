@@ -16,5 +16,5 @@ export const NAV: NavItem[] = [
   { to: '/profile', label: 'Профиль', icon: 'user' },
 ];
 
-/** На телефоне — четыре вкладки: карта открывается из расписания и палитры, профиль — по аватарке. */
-export const MOBILE_NAV: NavItem[] = NAV.filter((item) => item.to !== '/map' && item.to !== '/profile');
+/** На телефоне — пять вкладок: кампус и расписание так же доступны, как на сайте; профиль открывается по аватарке. */
+export const MOBILE_NAV: NavItem[] = NAV.filter((item) => item.to !== '/profile');

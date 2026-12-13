@@ -46,7 +46,7 @@ export function AssistantPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Документы ТПУ и расписание — через шлюз" title="Помощник">
+      <PageHeader title="Помощник">
         <button className="btn btn--outline" type="button" onClick={chat.reset} disabled={empty}>
           Новый диалог
         </button>

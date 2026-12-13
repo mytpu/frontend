@@ -19,9 +19,9 @@ export function AcademicDemo({ initial = 'schedule' }: { initial?: AcademicResou
     badge={state.status === 'ready' && state.data.source === 'mock'
       ? <Chip tone="demo">Демонстрационные данные</Chip> : undefined}>
     <div className="agenda">
-      <div className="agenda__nav" role="group" aria-label="Учебные разделы">
+      <div className="segment" role="group" aria-label="Учебные разделы">
         {(Object.keys(sections) as AcademicResource[]).map((value) =>
-          <button key={value} type="button" className="btn btn--outline" aria-pressed={resource === value}
+          <button key={value} type="button" className="segment__item" aria-pressed={resource === value}
             onClick={() => setSection((active) => active.resource === value
               ? active
               : { resource: value, visit: active.visit + 1 })}>{sections[value]}</button>,

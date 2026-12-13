@@ -33,6 +33,15 @@
   justify-content: flex-end;
 }
 
+/* Действие экрана и общие инструменты — отдельные группы: на телефоне они расходятся по краям. */
+.page-head__primary,
+.page-head__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
 /* ---------- вход в быстрый поиск ---------- */
 
 .search {
@@ -165,7 +174,7 @@
   }
 
   .page-head__actions {
-    justify-content: flex-start;
+    justify-content: space-between;
     gap: var(--space-2);
     width: 100%;
   }

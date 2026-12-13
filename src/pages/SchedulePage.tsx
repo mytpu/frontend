@@ -84,7 +84,7 @@ export function SchedulePage() {
 
   return (
     <>
-      <PageHeader eyebrow="Расписание · данные демонстрационные" title="Расписание">
+      <PageHeader title="Расписание">
         <a className="btn btn--outline" href="https://rasp.tpu.ru" target="_blank" rel="noreferrer">
           rasp.tpu.ru
           <Icon name="external" size={15} />

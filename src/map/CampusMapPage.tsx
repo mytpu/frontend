@@ -91,7 +91,7 @@ export function CampusMapPage() {
 
   return (
     <>
-      <PageHeader eyebrow="3D-карта · модель кампуса" title="Кампус">
+      <PageHeader title="Кампус">
         <button className="btn btn--outline" type="button" onClick={() => select(null)} disabled={!active}>
           <Icon name="refresh" size={16} />
           Весь кампус

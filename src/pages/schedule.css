@@ -20,6 +20,40 @@
   gap: var(--space-2);
 }
 
+/* Переключатель учебных разделов: на телефоне переносится, активный раздел подсвечен. */
+.segment {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.segment__item {
+  height: 34px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-tile);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.segment__item:hover {
+  border-color: var(--ink-3);
+  color: var(--ink);
+}
+
+.segment__item[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
 .agenda__arrow {
   display: grid;
   place-items: center;

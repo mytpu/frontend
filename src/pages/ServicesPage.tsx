@@ -60,7 +60,7 @@ export function ServicesPage() {
 
   return (
     <>
-      <PageHeader eyebrow="6 сервисов · общий слой интеграций" title="Сервисы" />
+      <PageHeader title="Сервисы" />
 
       {actions.state.status === 'ready' ? (
         <section className="section">
