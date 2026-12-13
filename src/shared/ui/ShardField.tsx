@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 
+import { readThemeColor } from '@/shared/theme/colors';
+
 import { Shards } from './shards';
 import type { Pointer } from './shards';
 
@@ -13,9 +15,18 @@ const SKIP =
   'a, button, input, textarea, select, label, [role="button"], dialog, .dialog, .palette, ' +
   '.map-scene, .board__cell, .board__tools, .board__resize, .skip-link';
 
-function readColor(name: string, fallback: string): string {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return value || fallback;
+/* Тянуть можно только с открытого места: под карточкой треугольника всё равно не видно,
+   а выделение текста мышью должно оставаться рабочим. */
+function isOpenSpace(target: Element): boolean {
+  let current: Element | null = target;
+  while (current && current !== document.body) {
+    const style = getComputedStyle(current);
+    if (style.backgroundImage !== 'none') return false;
+    const background = style.backgroundColor;
+    if (background !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(background)) return false;
+    current = current.parentElement;
+  }
+  return true;
 }
 
 /** Фон-треугольники на всех экранах: плавают как в лава-лампе, расходятся от курсора, тащатся мышью. */
@@ -31,8 +42,8 @@ export function ShardField() {
     const pointer: Pointer = { x: -9999, y: -9999, inside: false };
     /* На узком экране меньше частиц: телефон и без того занят карточками. */
     const shards = new Shards(window.innerWidth < 760 ? 9 : 14);
-    shards.accent = readColor('--accent', shards.accent);
-    shards.ink = readColor('--ink', shards.ink);
+    shards.accent = readThemeColor('--accent', shards.accent);
+    shards.ink = readThemeColor('--ink', shards.ink);
 
     let raf = 0;
     let last = 0;
@@ -99,7 +110,8 @@ export function ShardField() {
 
     const onDown = (event: PointerEvent) => {
       if (event.pointerType === 'touch' || event.button !== 0 || shards.grabbed) return;
-      if (event.target instanceof Element && event.target.closest(SKIP)) return;
+      const target = event.target;
+      if (!(target instanceof Element) || target.closest(SKIP) || !isOpenSpace(target)) return;
 
       const hit = shards.hit(event.clientX, event.clientY);
       if (!hit) return;
@@ -118,8 +130,8 @@ export function ShardField() {
     };
 
     const onTheme = () => {
-      shards.accent = readColor('--accent', shards.accent);
-      shards.ink = readColor('--ink', shards.ink);
+      shards.accent = readThemeColor('--accent', shards.accent);
+      shards.ink = readThemeColor('--ink', shards.ink);
       draw();
     };
 
