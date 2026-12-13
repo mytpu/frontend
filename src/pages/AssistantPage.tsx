@@ -1,8 +1,11 @@
 import type { CSSProperties } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-import { PageHeader } from '@/shared/ui/PageHeader';
+import { useThemeColor } from '@/shared/theme/colors';
 import { Logo } from '@/shared/ui/Logo';
+import { MetaBalls } from '@/shared/ui/MetaBalls';
+import { PageHeader } from '@/shared/ui/PageHeader';
 import { PaperLattice } from '@/shared/ui/PaperLattice';
 
 import { ChatThread } from '@/assistant/ChatThread';
@@ -35,6 +38,10 @@ export function AssistantPage() {
   const [params] = useSearchParams();
   const initial = params.get('q') ?? '';
   const empty = chat.messages.length === 0;
+  const accent = useThemeColor('--accent', '#0b7a37');
+  /* Плотность шаров и режим покоя выбираем при монтировании: на телефоне их меньше, там важнее батарея. */
+  const [compact] = useState(() => window.matchMedia('(max-width: 900px)').matches);
+  const [still] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   return (
     <>
@@ -74,6 +81,25 @@ export function AssistantPage() {
             </div>
 
             <div className="start__showcase">
+              <MetaBalls
+                className="start__motion"
+                color={accent}
+                cursorBallColor={accent}
+                motion="lava"
+                speed={0.18}
+                ballCount={compact ? 7 : 12}
+                animationSize={26}
+                gooeyness={0.85}
+                stickiness={0.6}
+                stretch={0.9}
+                wobble={0.8}
+                enableTransparency
+                enableMouseInteraction={false}
+                intro={false}
+                clickBurst={false}
+                paused={still}
+                dpr={1.5}
+              />
               <PaperLattice />
             </div>
           </section>

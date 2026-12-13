@@ -14,7 +14,7 @@
   box-shadow: var(--shadow-1);
 }
 
-/* Витрина логотипа: сюда же ляжет живой фон карточки. */
+/* Витрина логотипа: под ним живёт фон из MetaBalls. */
 .start__showcase {
   position: relative;
   display: grid;
@@ -23,7 +23,20 @@
   isolation: isolate;
 }
 
+/* Живой фон карточки: тихие шары за логотипом, края растворяются маской. */
+.start__showcase .start__motion {
+  position: absolute;
+  inset: -14% -8%;
+  z-index: 0;
+  opacity: 0.34;
+  pointer-events: none;
+  mask-image: radial-gradient(closest-side at 50% 50%, #000 52%, transparent 100%);
+  -webkit-mask-image: radial-gradient(closest-side at 50% 50%, #000 52%, transparent 100%);
+}
+
 .start__intro {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
