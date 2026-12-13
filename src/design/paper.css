@@ -84,9 +84,20 @@
     right: -90px;
   }
 
-  .paper__sheet--b,
+  /* На телефоне бумага остаётся, но мельче: пустой фон читается как «недоделанный». */
+  .paper__sheet--b {
+    left: -120px;
+    width: 220px;
+    height: 220px;
+    opacity: calc(var(--paper-opacity) * 0.7);
+  }
+
   .paper__sheet--d {
-    display: none;
+    top: 9%;
+    right: 12%;
+    width: 96px;
+    height: 96px;
+    opacity: calc(var(--paper-opacity) * 0.5);
   }
 
   .paper__sheet--c {

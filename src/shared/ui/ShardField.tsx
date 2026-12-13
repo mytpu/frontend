@@ -40,8 +40,9 @@ export function ShardField() {
 
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const pointer: Pointer = { x: -9999, y: -9999, inside: false };
-    /* На узком экране меньше частиц: телефон и без того занят карточками. */
-    const shards = new Shards(window.innerWidth < 760 ? 9 : 14);
+    /* На узком экране частиц больше, но они мельче: фон остаётся текстурой, а не пятнами. */
+    const narrow = window.innerWidth < 760;
+    const shards = new Shards(narrow ? 12 : 14, narrow ? 0.72 : 1);
     shards.accent = readThemeColor('--accent', shards.accent);
     shards.ink = readThemeColor('--ink', shards.ink);
 

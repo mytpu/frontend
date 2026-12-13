@@ -35,7 +35,7 @@ function withAlpha(color: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
 }
 
-function makeShard(width: number, height: number, index: number): Shard {
+function makeShard(width: number, height: number, index: number, sizeScale: number): Shard {
   const accent = index % 3 === 0;
   const baseSpin = (Math.random() - 0.5) * 0.16;
   return {
@@ -43,7 +43,7 @@ function makeShard(width: number, height: number, index: number): Shard {
     y: Math.random() * height,
     vx: 0,
     vy: 0,
-    size: 44 + Math.random() * 76,
+    size: (44 + Math.random() * 76) * sizeScale,
     angle: Math.random() * Math.PI * 2,
     spin: baseSpin,
     baseSpin,
@@ -66,18 +66,22 @@ export class Shards {
 
   private items: Shard[] = [];
   private readonly count: number;
+  private readonly sizeScale: number;
   private lastX = -9999;
   private lastY = -9999;
 
-  constructor(count: number) {
+  constructor(count: number, sizeScale = 1) {
     this.count = count;
+    this.sizeScale = sizeScale;
   }
 
   resize(width: number, height: number) {
     this.width = width;
     this.height = height;
     if (this.items.length === 0) {
-      this.items = Array.from({ length: this.count }, (_, index) => makeShard(width, height, index));
+      this.items = Array.from({ length: this.count }, (_, index) =>
+        makeShard(width, height, index, this.sizeScale),
+      );
     }
   }
 
