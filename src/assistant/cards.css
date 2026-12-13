@@ -1,4 +1,4 @@
-﻿/* Карточки инструментов шлюза, источники и черновик заявки. */
+/* Карточки инструментов шлюза, источники и черновик заявки. */
 
 .card-tool {
   display: flex;
@@ -125,6 +125,25 @@
 .card-tool__hint {
   color: var(--ink-3);
   font-size: 12px;
+}
+
+.card-tool__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  flex: none;
+}
+
+.card-tool__map {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.card-tool__map:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .card-tool__raw summary {

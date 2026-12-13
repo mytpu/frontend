@@ -1,0 +1,19 @@
+/* Загруженность дня в полосе недели: пять штрихов. */
+
+.agenda__load {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin-top: 2px;
+}
+
+.agenda__tick {
+  width: 2px;
+  height: 8px;
+  border-radius: 1px;
+  background: var(--line);
+}
+
+.agenda__tick[data-on] {
+  background: var(--accent-bright);
+}

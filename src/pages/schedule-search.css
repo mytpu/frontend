@@ -1,0 +1,143 @@
+/* Поиск по расписанию: поле и встроенные результаты. */
+
+.find {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 560px;
+}
+
+.find__form {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--h-field);
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border: 1px solid var(--line-tile);
+  border-radius: var(--r-btn);
+  background: var(--surface);
+  color: var(--ink-3);
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+.find__form:focus-within {
+  border-color: var(--accent-bright);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.find__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.find__input:focus-visible {
+  outline: none;
+}
+
+.find__go {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--contrast);
+  color: var(--on-contrast);
+}
+
+/* ---------- результаты ---------- */
+
+.find__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line-tile);
+  border-radius: var(--r-tile);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.find__scope {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.find__scope button {
+  height: 26px;
+  padding: 0 var(--space-3);
+  border-radius: var(--r-pill);
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.find__scope button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.find__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.find__row {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  padding: var(--space-2);
+  border-radius: var(--r-btn);
+  text-align: left;
+}
+
+.find__row:hover {
+  background: var(--surface-2);
+}
+
+.find__when {
+  color: var(--ink-3);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.find__what {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.find__where {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.find__note {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.find__switch {
+  padding: 0;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.find__tpu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+}

@@ -78,7 +78,7 @@ export function buildingById(id: string | null | undefined): Building | null {
 
 /** Номер корпуса из пары («10») превращается в узел модели («bldg_10»). */
 export function buildingIdOfNumber(number: string): string | null {
-  const id = `bldg_${number.trim().toLowerCase()}`;
+  const id = `bldg_${number.trim().toLowerCase().replace('а', 'a').replace('б', 'b').replace('в', 'v')}`;
   return BY_ID.has(id) ? id : null;
 }
 

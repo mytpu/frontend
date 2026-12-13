@@ -1,4 +1,8 @@
+import { useState } from 'react';
+
 import type { ChatCard, DocsCardData, DocsHit, RaspCardData, RaspItem } from '@/api/types';
+import { CampusMapDialog } from '@/map/CampusMapDialog';
+import { buildingIdOfNumber } from '@/map/buildings';
 import { Icon } from '@/shared/ui/Icon';
 
 import './cards.css';
@@ -52,6 +56,16 @@ function asDocs(data: unknown): DocsCardData | null {
   return { found: body.found === true && hits.length > 0, hits };
 }
 
+/* «корп. 10, ауд. 403» из ответа шлюза — достаточная подсказка, чтобы открыть карту. */
+function placeOf(item: RaspItem): { id: string; room: string } | null {
+  const text = `${item.name} ${item.hint ?? ''}`;
+  const building = /корп(?:ус)?\.?\s*(\d+[а-яa-z]?)/i.exec(text)?.[1];
+  const id = building ? buildingIdOfNumber(building) : null;
+  if (!id) return null;
+  const room = /ауд(?:итория)?\.?\s*([а-яa-z0-9-]+)/i.exec(text)?.[1] ?? '';
+  return { id, room };
+}
+
 export function ChatCardView({ card }: { card: ChatCard }) {
   if (card.tool === 'rasp_find') {
     const data = asRasp(card.data);
@@ -80,6 +94,8 @@ function CardHead({ title, tool, count }: { title: string; tool: string; count?:
 }
 
 function RaspView({ data, summary, hint }: { data: RaspCardData; summary: string; hint?: string }) {
+  const [map, setMap] = useState<{ id: string; room: string } | null>(null);
+
   return (
     <section className="card-tool">
       <CardHead title="Расписание ТПУ" tool="rasp_find" count={data.total} />
@@ -87,27 +103,39 @@ function RaspView({ data, summary, hint }: { data: RaspCardData; summary: string
 
       {data.items.length > 0 ? (
         <ul className="card-tool__list">
-          {data.items.map((item) => (
-            <li key={item.url} className="card-tool__row">
-              <span className="card-tool__body">
-                <span className="card-tool__title">{item.name}</span>
-                <span className="card-tool__meta">
-                  {item.kind}
-                  {item.hint ? ` · ${item.hint}` : ''}
+          {data.items.map((item) => {
+            const place = placeOf(item);
+            return (
+              <li key={item.url} className="card-tool__row">
+                <span className="card-tool__body">
+                  <span className="card-tool__title">{item.name}</span>
+                  <span className="card-tool__meta">
+                    {item.kind}
+                    {item.hint ? ` · ${item.hint}` : ''}
+                  </span>
                 </span>
-              </span>
-              <a className="card-tool__link" href={item.url} target="_blank" rel="noreferrer">
-                Расписание
-                <Icon name="external" size={14} />
-              </a>
-            </li>
-          ))}
+                <span className="card-tool__actions">
+                  {place ? (
+                    <button className="card-tool__map" type="button" onClick={() => setMap(place)}>
+                      На карте
+                    </button>
+                  ) : null}
+                  <a className="card-tool__link" href={item.url} target="_blank" rel="noreferrer">
+                    Расписание
+                    <Icon name="external" size={14} />
+                  </a>
+                </span>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p className="card-tool__meta">Совпадений нет — уточните номер аудитории, группы или фамилию.</p>
       )}
 
       {hint ? <p className="card-tool__hint">{hint}</p> : null}
+
+      <CampusMapDialog open={map !== null} onClose={() => setMap(null)} focus={map?.id ?? null} room={map?.room ?? ''} />
     </section>
   );
 }
