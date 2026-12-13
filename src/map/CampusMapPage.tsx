@@ -81,6 +81,11 @@ export function CampusMapPage() {
     if (keep) next.set('room', keep);
     else next.delete('room');
     setParams(next, { replace: true });
+
+    /* На телефоне после выбора корпуса страница сама поднимается к сцене: карточка и карта вверху. */
+    if (!window.matchMedia('(max-width: 900px)').matches) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
   }
 
   function submit(event: FormEvent) {
