@@ -39,6 +39,7 @@ export function AssistantPage() {
   const initial = params.get('q') ?? '';
   const empty = chat.messages.length === 0;
   const accent = useThemeColor('--accent', '#0b7a37');
+  const accentBright = useThemeColor('--accent-bright', '#28be46');
   /* Плотность шаров и режим покоя выбираем при монтировании: на телефоне их меньше, там важнее батарея. */
   const [compact] = useState(() => window.matchMedia('(max-width: 900px)').matches);
   const [still] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -54,6 +55,26 @@ export function AssistantPage() {
       <div className="chat">
         {empty ? (
           <section className="start">
+            <MetaBalls
+              className="start__motion"
+              color={accent}
+              cursorBallColor={accentBright}
+              motion="lava"
+              speed={0.18}
+              ballCount={compact ? 9 : 16}
+              animationSize={30}
+              cursorBallSize={4}
+              hoverSmoothness={0.14}
+              gooeyness={0.85}
+              stickiness={0.6}
+              stretch={0.9}
+              wobble={0.8}
+              enableTransparency
+              intro={false}
+              paused={still}
+              dpr={1.5}
+            />
+
             <div className="start__intro">
               <Logo size={30} />
               <h2 className="start__title">Спросите про учёбу — ответ будет со ссылкой на источник</h2>
@@ -81,25 +102,6 @@ export function AssistantPage() {
             </div>
 
             <div className="start__showcase">
-              <MetaBalls
-                className="start__motion"
-                color={accent}
-                cursorBallColor={accent}
-                motion="lava"
-                speed={0.18}
-                ballCount={compact ? 7 : 12}
-                animationSize={26}
-                gooeyness={0.85}
-                stickiness={0.6}
-                stretch={0.9}
-                wobble={0.8}
-                enableTransparency
-                enableMouseInteraction={false}
-                intro={false}
-                clickBurst={false}
-                paused={still}
-                dpr={1.5}
-              />
               <PaperLattice />
             </div>
           </section>

@@ -14,24 +14,25 @@
   box-shadow: var(--shadow-1);
 }
 
-/* Витрина логотипа: под ним живёт фон из MetaBalls. */
+/* Витрина логотипа: над живым фоном карточки. */
 .start__showcase {
   position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
   min-width: 0;
   isolation: isolate;
 }
 
-/* Живой фон карточки: тихие шары за логотипом, края растворяются маской. */
-.start__showcase .start__motion {
+/* Живой фон всей карточки: шары гуляют по площади, к тексту гаснут маской. */
+.start > .start__motion {
   position: absolute;
-  inset: -14% -8%;
+  inset: 0;
   z-index: 0;
-  opacity: 0.34;
+  opacity: 0.32;
   pointer-events: none;
-  mask-image: radial-gradient(closest-side at 50% 50%, #000 52%, transparent 100%);
-  -webkit-mask-image: radial-gradient(closest-side at 50% 50%, #000 52%, transparent 100%);
+  mask-image: radial-gradient(118% 160% at 68% 50%, #000 0%, rgba(0, 0, 0, 0.62) 62%, transparent 100%);
+  -webkit-mask-image: radial-gradient(118% 160% at 68% 50%, #000 0%, rgba(0, 0, 0, 0.62) 62%, transparent 100%);
 }
 
 .start__intro {
