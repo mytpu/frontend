@@ -4,13 +4,14 @@ import react from '@vitejs/plugin-react';
 import { createLogger, defineConfig, loadEnv } from 'vite';
 import type { ProxyOptions } from 'vite';
 import { academicProxy } from './tools/academic-proxy.ts';
+import { devMocks } from './tools/dev-mocks.ts';
 import { protectAssistant } from './tools/protect-assistant.ts';
 import { SCHEDULE_CALENDAR_ENDPOINT, SCHEDULE_SEARCH_ENDPOINT } from './src/api/schedule.ts';
 
 /* Браузер ходит в свой origin, ключ шлюза остаётся на сервере: прокси доклеивает заголовок
    из .env.local (файл с суффиксом .local в git не попадает). Значения без префикса VITE_
    в клиентский бандл не попадают вообще. */
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const target = env.ASSISTANT_URL;
   const scheduleTarget = env.ASSISTANT_SCHEDULE_URL || target;
@@ -53,6 +54,17 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       react(),
+      ...(command === 'serve' && env.DEV_MOCKS !== 'false'
+        ? [
+            devMocks({
+              identityConfigured: Boolean(env.IDENTITY_URL),
+              identityUrl: identity,
+              academicConfigured: Boolean(env.ACADEMIC_GATEWAY_URL),
+              scheduleConfigured: Boolean(scheduleTarget),
+              assistantConfigured: Boolean(target),
+            }),
+          ]
+        : []),
       academicProxy(env.ACADEMIC_GATEWAY_URL, env.ACADEMIC_MCP_KEY, origin),
       protectAssistant(identity, origin, Boolean(scheduleTarget)),
     ],
