@@ -1,9 +1,9 @@
-/* Пустой экран помощника: вопрос слева, бумажная решётка справа и веер подсказок. */
+/* Пустой экран помощника: вопрос слева, 3D-логотип справа и веер подсказок. */
 
 .start {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr) 360px;
   gap: var(--space-5);
   align-items: center;
   padding: var(--space-6);
@@ -12,6 +12,15 @@
   border-radius: var(--r-card);
   background: var(--surface);
   box-shadow: var(--shadow-1);
+}
+
+/* Витрина логотипа: сюда же ляжет живой фон карточки. */
+.start__showcase {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  isolation: isolate;
 }
 
 .start__intro {
@@ -76,6 +85,10 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
     padding: var(--space-5);
+  }
+
+  .start__showcase {
+    min-height: 210px;
   }
 
   .start__title {

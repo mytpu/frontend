@@ -3,7 +3,18 @@ import type { CSSProperties, PointerEvent } from 'react';
 
 import './lattice-bg.css';
 
-/** Изометрическая решётка 3×3 из бумажных плиток: реагирует на курсор, но не на касание. */
+type TileRole = 'core' | 'arm' | 'corner';
+
+/* Крест из accent-плиток (центр + четыре луча) и графитовые углы. */
+function roleOf(index: number): TileRole {
+  if (index === 4) return 'core';
+  return index % 2 === 1 ? 'arm' : 'corner';
+}
+
+/* Чем ближе к центру, тем выше плитка: отсюда объём без честной геометрии. */
+const DEPTH: Record<TileRole, number> = { core: 34, arm: 18, corner: 0 };
+
+/** 3D-логотип: изометрическая решётка 3×3, реагирует на курсор, но не на касание. */
 export function PaperLattice() {
   const root = useRef<HTMLDivElement>(null);
 
@@ -22,11 +33,22 @@ export function PaperLattice() {
   }
 
   return (
-    <div className="lattice" ref={root} onPointerMove={track} onPointerLeave={reset} aria-hidden="true">
-      <div className="lattice__plane">
-        {Array.from({ length: 9 }, (_, index) => (
-          <span key={index} className="lattice__tile" style={{ '--i': index } as CSSProperties} />
-        ))}
+    <div className="lattice-logo" ref={root} onPointerMove={track} onPointerLeave={reset} aria-hidden="true">
+      <span className="lattice-logo__shadow" />
+      <div className="lattice-logo__float">
+        <div className="lattice-logo__plane">
+          {Array.from({ length: 9 }, (_, index) => {
+            const role = roleOf(index);
+            return (
+              <span
+                key={index}
+                className="lattice-logo__tile"
+                data-role={role}
+                style={{ '--z': `${DEPTH[role]}px` } as CSSProperties}
+              />
+            );
+          })}
+        </div>
       </div>
     </div>
   );

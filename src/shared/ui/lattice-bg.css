@@ -1,68 +1,125 @@
-/* Бумажная решётка 3×3: изометрия, лёгкий отклик на курсор, без анимационного цикла. */
+﻿/* 3D-логотип помощника: изометрический крест из бумажных плиток. */
 
-.lattice {
+.lattice-logo {
   --lx: 0;
   --ly: 0;
+  --logo-tile: 82px;
+  --logo-gap: 14px;
+  --logo-scale: 0.9;
   position: relative;
+  display: grid;
+  place-items: center;
   align-self: stretch;
-  min-height: 200px;
-  overflow: hidden;
-  perspective: 900px;
+  min-height: 280px;
+  perspective: 1100px;
   pointer-events: auto;
 }
 
-.lattice__plane {
+/* Мягкая тень под парящей плитой — без неё изометрия выглядит плоской. */
+.lattice-logo__shadow {
   position: absolute;
-  top: 50%;
-  left: 50%;
+  bottom: 16%;
+  width: 58%;
+  height: 24%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(11, 122, 55, 0.18), transparent);
+  filter: blur(8px);
+}
+
+.lattice-logo__float {
+  transform-style: preserve-3d;
+  animation: logo-float 9s ease-in-out infinite;
+}
+
+.lattice-logo__plane {
   display: grid;
-  grid-template-columns: repeat(3, 64px);
-  gap: 12px;
+  grid-template-columns: repeat(3, var(--logo-tile));
+  gap: var(--logo-gap);
   transform-style: preserve-3d;
   transform:
-    translate(-50%, -50%)
-    rotateX(calc(52deg + var(--ly) * 6deg))
+    translate(calc(var(--lx) * 14px), calc(var(--ly) * 14px))
+    rotateX(calc(53deg + var(--ly) * 5deg))
     rotateZ(calc(-42deg + var(--lx) * 8deg))
-    translateZ(-60px);
-  transition: transform 600ms var(--ease);
+    scale(var(--logo-scale));
+  transition: transform 500ms var(--ease);
 }
 
-.lattice__tile {
+/* Плитка — квадрат с загнутым углом: сгиб нарисован градиентом по диагонали среза. */
+.lattice-logo__tile {
   position: relative;
-  width: 64px;
-  height: 64px;
-  background: linear-gradient(150deg, var(--paper-1), var(--paper-2));
-  clip-path: polygon(0 0, 100% 0, 100% 74%, 74% 100%, 0 100%);
-  opacity: 0.72;
-  transform: translateZ(calc(var(--i) * 1.5px));
-  transition: opacity 400ms var(--ease);
+  width: var(--logo-tile);
+  height: var(--logo-tile);
+  background:
+    linear-gradient(315deg, var(--paper-shadow) 0 12%, transparent 12.5%),
+    linear-gradient(150deg, var(--paper-1), var(--paper-2));
+  clip-path: polygon(0 0, 100% 0, 100% 76%, 76% 100%, 0 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  transform: translateZ(var(--z, 0px));
+  transition:
+    opacity 400ms var(--ease),
+    transform 400ms var(--ease);
 }
 
-.lattice__tile:nth-child(2n) {
-  opacity: 0.55;
+/* Углы — графитовые и приглушённые: держат крест, но не спорят с центром. */
+.lattice-logo__tile[data-role='corner'] {
+  background:
+    linear-gradient(315deg, rgba(255, 255, 255, 0.28) 0 12%, transparent 12.5%),
+    linear-gradient(150deg, var(--ink), var(--ink-2));
+  opacity: 0.34;
 }
 
-.lattice__tile:nth-child(3n) {
-  opacity: 0.85;
+/* Лучи креста — accent, но всё ещё бумага. */
+.lattice-logo__tile[data-role='arm'] {
+  background:
+    linear-gradient(315deg, rgba(11, 122, 55, 0.22) 0 12%, transparent 12.5%),
+    linear-gradient(150deg, var(--accent-soft), var(--accent-bright));
+  opacity: 0.78;
 }
 
-.lattice__tile:nth-child(4n + 1) {
-  background: linear-gradient(150deg, var(--accent-soft), var(--paper-1));
+/* Центр поднят выше всех и залит акцентом. */
+.lattice-logo__tile[data-role='core'] {
+  background:
+    linear-gradient(315deg, rgba(0, 0, 0, 0.18) 0 12%, transparent 12.5%),
+    linear-gradient(150deg, var(--accent-bright), var(--accent));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  opacity: 1;
 }
 
-.lattice:hover .lattice__tile {
-  opacity: 0.9;
+.lattice-logo:hover .lattice-logo__tile[data-role='corner'] {
+  opacity: 0.52;
+}
+
+.lattice-logo:hover .lattice-logo__tile[data-role='arm'] {
+  opacity: 0.94;
+}
+
+@keyframes logo-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -12px, 0);
+  }
 }
 
 @media (max-width: 900px) {
-  .lattice {
-    display: none;
+  .lattice-logo {
+    --logo-tile: 54px;
+    --logo-gap: 10px;
+    --logo-scale: 0.86;
+    min-height: 200px;
+    perspective: 800px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lattice__plane,
-  .lattice__tile {
+  .lattice-logo__float {
+    animation: none;
+  }
+
+  .lattice-logo__plane,
+  .lattice-logo__tile {
     transition: none;
   }
 }

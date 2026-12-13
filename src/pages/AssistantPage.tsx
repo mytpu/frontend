@@ -73,7 +73,9 @@ export function AssistantPage() {
               </div>
             </div>
 
-            <PaperLattice />
+            <div className="start__showcase">
+              <PaperLattice />
+            </div>
           </section>
         ) : (
           <ChatThread
