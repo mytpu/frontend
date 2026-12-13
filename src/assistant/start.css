@@ -1,11 +1,11 @@
-﻿/* Пустой экран помощника: заголовок, веер стартовых вопросов. */
+/* Пустой экран помощника: вопрос слева, бумажная решётка справа и веер подсказок. */
 
 .start {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: var(--space-5);
+  align-items: center;
   padding: var(--space-6);
   overflow: hidden;
   border: 1px solid var(--line-tile);
@@ -14,19 +14,16 @@
   box-shadow: var(--shadow-1);
 }
 
-.start__wall {
-  position: absolute;
-  inset: -24px;
-  opacity: 0.4;
-  mask-image: linear-gradient(90deg, transparent 18%, #000 62%, #000);
-}
-
-.start > :not(.start__wall) {
-  position: relative;
-  z-index: 1;
+.start__intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .start__title {
+  max-width: 46ch;
   font-size: 17px;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -48,6 +45,8 @@
   color: var(--ink);
   font-size: 13px;
   font-weight: 500;
+  animation: chip-in 420ms var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
   transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
@@ -59,4 +58,38 @@
 .chip-button--demo {
   border-style: dashed;
   color: var(--ink-2);
+}
+
+@keyframes chip-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) rotate(-1deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .start {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: var(--space-5);
+  }
+
+  .start__title {
+    font-size: 16px;
+  }
+
+  .start__chips {
+    gap: var(--space-2);
+  }
+
+  .chip-button {
+    height: auto;
+    min-height: 34px;
+    padding: var(--space-2) var(--space-3);
+    text-align: left;
+  }
 }

@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+
 import { api } from '@/api/client';
 import type { Deadline } from '@/api/types';
 import { useAsync } from '@/shared/lib/useAsync';
@@ -7,10 +9,36 @@ import { WidgetFrame } from '../WidgetFrame';
 import { rowsFor } from '../boardStore';
 import type { WidgetSize } from '../boardStore';
 
+import './deadlines.css';
+
+const KEY = 'mytpu.deadlines.v1';
+
+/* Отметки «выполнено» живут локально: API Moodle для этого ещё нет. */
+function readDone(): string[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]');
+    return Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === 'string') : [];
+  } catch {
+    return [];
+  }
+}
 
 export function DeadlinesWidget({ size }: { size: WidgetSize }) {
   const result = useAsync(api.deadlines);
   const limit = rowsFor(size);
+  const [done, setDone] = useState<string[]>(readDone);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(done));
+    } catch {
+      /* приватный режим — отметки просто не сохранятся */
+    }
+  }, [done]);
+
+  function toggle(id: string) {
+    setDone((current) => (current.includes(id) ? current.filter((value) => value !== id) : [...current, id]));
+  }
 
   return (
     <WidgetFrame
@@ -22,19 +50,27 @@ export function DeadlinesWidget({ size }: { size: WidgetSize }) {
     >
       {(items) => (
         <ul className="rows">
-          {items.slice(0, limit).map((item) => (
-            <li key={item.id} className="row">
-              <span className="row__body">
-                <span className="row__title">{item.title}</span>
-                <span className="row__meta">
-                  {item.subject} · {item.source}
+          {items.slice(0, limit).map((item) => {
+            const checked = done.includes(item.id);
+
+            return (
+              <li key={item.id} className="deadline" data-tone={item.tone} data-done={checked || undefined}>
+                <label className="deadline__check">
+                  <input type="checkbox" checked={checked} onChange={() => toggle(item.id)} />
+                  <span className="sr-only">Выполнено: {item.title}</span>
+                </label>
+                <span className="row__body">
+                  <span className="row__title">{item.title}</span>
+                  <span className="row__meta">
+                    {item.subject} · {item.source}
+                  </span>
                 </span>
-              </span>
-              <span className="row__side">
-                <Chip tone={item.tone === 'warn' ? 'warn' : 'neutral'}>{item.due}</Chip>
-              </span>
-            </li>
-          ))}
+                <span className="row__side">
+                  <Chip tone={item.tone === 'warn' ? 'warn' : 'neutral'}>{item.due}</Chip>
+                </span>
+              </li>
+            );
+          })}
         </ul>
       )}
     </WidgetFrame>

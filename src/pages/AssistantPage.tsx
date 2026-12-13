@@ -1,9 +1,9 @@
+import type { CSSProperties } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { Logo } from '@/shared/ui/Logo';
-import { DriftWall } from '@/shared/ui/DriftWall';
-import { WALL } from '@/assistant/wall';
+import { PaperLattice } from '@/shared/ui/PaperLattice';
 
 import { ChatThread } from '@/assistant/ChatThread';
 import { Composer } from '@/assistant/Composer';
@@ -47,26 +47,33 @@ export function AssistantPage() {
       <div className="chat">
         {empty ? (
           <section className="start">
-            <div className="start__wall">
-              <DriftWall items={WALL} columns={5} speed={40} />
-            </div>
-            <Logo size={30} />
-            <h2 className="start__title">Спросите про учёбу — ответ будет со ссылкой на источник</h2>
-            <div className="start__chips">
-              {SCENARIOS.map((scenario) => (
+            <div className="start__intro">
+              <Logo size={30} />
+              <h2 className="start__title">Спросите про учёбу — ответ будет со ссылкой на источник</h2>
+              <div className="start__chips">
+                {SCENARIOS.map((scenario, index) => (
+                  <button
+                    key={scenario.id}
+                    className="chip-button"
+                    style={{ '--i': index } as CSSProperties}
+                    type="button"
+                    onClick={() => chat.send(scenario.prompt)}
+                  >
+                    {scenario.label}
+                  </button>
+                ))}
                 <button
-                  key={scenario.id}
-                  className="chip-button"
+                  className="chip-button chip-button--demo"
+                  style={{ '--i': SCENARIOS.length } as CSSProperties}
                   type="button"
-                  onClick={() => chat.send(scenario.prompt)}
+                  onClick={() => chat.addDraft(DRAFT)}
                 >
-                  {scenario.label}
+                  Подготовить заявку (демо)
                 </button>
-              ))}
-              <button className="chip-button chip-button--demo" type="button" onClick={() => chat.addDraft(DRAFT)}>
-                Подготовить заявку (демо)
-              </button>
+              </div>
             </div>
+
+            <PaperLattice />
           </section>
         ) : (
           <ChatThread

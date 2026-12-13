@@ -1,0 +1,68 @@
+/* Бумажная решётка 3×3: изометрия, лёгкий отклик на курсор, без анимационного цикла. */
+
+.lattice {
+  --lx: 0;
+  --ly: 0;
+  position: relative;
+  align-self: stretch;
+  min-height: 200px;
+  overflow: hidden;
+  perspective: 900px;
+  pointer-events: auto;
+}
+
+.lattice__plane {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  grid-template-columns: repeat(3, 64px);
+  gap: 12px;
+  transform-style: preserve-3d;
+  transform:
+    translate(-50%, -50%)
+    rotateX(calc(52deg + var(--ly) * 6deg))
+    rotateZ(calc(-42deg + var(--lx) * 8deg))
+    translateZ(-60px);
+  transition: transform 600ms var(--ease);
+}
+
+.lattice__tile {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  background: linear-gradient(150deg, var(--paper-1), var(--paper-2));
+  clip-path: polygon(0 0, 100% 0, 100% 74%, 74% 100%, 0 100%);
+  opacity: 0.72;
+  transform: translateZ(calc(var(--i) * 1.5px));
+  transition: opacity 400ms var(--ease);
+}
+
+.lattice__tile:nth-child(2n) {
+  opacity: 0.55;
+}
+
+.lattice__tile:nth-child(3n) {
+  opacity: 0.85;
+}
+
+.lattice__tile:nth-child(4n + 1) {
+  background: linear-gradient(150deg, var(--accent-soft), var(--paper-1));
+}
+
+.lattice:hover .lattice__tile {
+  opacity: 0.9;
+}
+
+@media (max-width: 900px) {
+  .lattice {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lattice__plane,
+  .lattice__tile {
+    transition: none;
+  }
+}

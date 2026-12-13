@@ -11,8 +11,9 @@
 .paper__sheet {
   position: absolute;
   display: block;
-  background: linear-gradient(155deg, var(--paper-1), var(--paper-2));
-  filter: drop-shadow(0 22px 34px var(--paper-shadow));
+  background:
+    linear-gradient(155deg, transparent 58%, var(--paper-shadow)),
+    linear-gradient(155deg, var(--paper-1), var(--paper-2));
   opacity: var(--paper-opacity);
   animation: paper-drift 34s ease-in-out infinite alternate;
   will-change: transform;

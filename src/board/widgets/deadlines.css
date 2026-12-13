@@ -1,0 +1,74 @@
+/* Дедлайны: полоса срочности, отметка выполнения и зачёркивание. */
+
+.deadline {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--r-btn);
+  transition: opacity var(--dur-base) var(--ease);
+}
+
+.deadline::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 4px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--line-tile);
+  transition: background var(--dur-base) var(--ease);
+}
+
+.deadline[data-tone='warn']::before {
+  background: var(--warn);
+}
+
+.deadline:hover {
+  background: var(--surface-2);
+}
+
+.deadline[data-done] {
+  opacity: 0.55;
+}
+
+.deadline__check {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 18px;
+  cursor: pointer;
+}
+
+.deadline__check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.deadline .row__title {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+
+.deadline .row__title::after {
+  content: '';
+  position: absolute;
+  top: 55%;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dur-base) var(--ease);
+}
+
+.deadline[data-done] .row__title::after {
+  transform: scaleX(1);
+}

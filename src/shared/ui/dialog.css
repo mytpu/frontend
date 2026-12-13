@@ -8,6 +8,25 @@ dialog {
   border: 1px solid var(--line);
   border-radius: var(--r-card);
   box-shadow: var(--shadow-3);
+  opacity: 0;
+  transform: translateY(10px) scale(0.98);
+  transition:
+    opacity var(--dur-base) var(--ease),
+    transform var(--dur-base) var(--ease),
+    overlay var(--dur-base) allow-discrete,
+    display var(--dur-base) allow-discrete;
+}
+
+dialog[open] {
+  opacity: 1;
+  transform: none;
+}
+
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
 }
 
 dialog:modal {
@@ -17,7 +36,14 @@ dialog:modal {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgba(10, 20, 14, 0.42);
+  background-color: rgba(10, 20, 14, 0.42);
+  transition: background-color var(--dur-base) var(--ease) allow-discrete;
+}
+
+@starting-style {
+  dialog[open]::backdrop {
+    background-color: transparent;
+  }
 }
 
 .dialog {
@@ -82,14 +108,13 @@ dialog::backdrop {
 }
 
 @media (max-width: 640px) {
-  .dialog--side {
-    width: 100vw;
-    border-left: 0;
-  }
-}
-@media (max-width: 640px) {
   .dialog {
     width: calc(100vw - 24px);
     max-width: none;
+  }
+
+  .dialog--side {
+    width: 100vw;
+    border-left: 0;
   }
 }
