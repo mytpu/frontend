@@ -80,29 +80,36 @@
 .agenda__gap {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  gap: 4px var(--space-2);
   padding: var(--space-1) 0;
   color: var(--ink-3);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
-.agenda__gap-go {
+.agenda__gap-actions {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 600;
+  gap: var(--space-2);
 }
 
+.agenda__gap-go,
 .agenda__gap-route {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  color: var(--ink-2);
   font-size: 12px;
   font-weight: 600;
+  white-space: nowrap;
+}
+
+.agenda__gap-go {
+  color: var(--accent);
+}
+
+.agenda__gap-route {
+  color: var(--ink-2);
 }
 
 .agenda__gap-route:hover {

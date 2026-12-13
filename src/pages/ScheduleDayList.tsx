@@ -53,18 +53,20 @@ export function ScheduleDayList({ day, running, onOpenRoom, onTeacher }: Schedul
                 <span>
                   перемена {gap.minutes} мин · корп. {gap.from} → {gap.to}
                 </span>
-                {gap.toId ? (
-                  <button className="agenda__gap-go" type="button" onClick={() => onOpenRoom(pair)}>
-                    На карте
-                    <Icon name="arrow" size={13} />
-                  </button>
-                ) : null}
-                {gap.route ? (
-                  <a className="agenda__gap-route" href={gap.route} target="_blank" rel="noreferrer">
-                    Маршрут
-                    <Icon name="external" size={12} />
-                  </a>
-                ) : null}
+                <span className="agenda__gap-actions">
+                  {gap.toId ? (
+                    <button className="agenda__gap-go" type="button" onClick={() => onOpenRoom(pair)}>
+                      На карте
+                      <Icon name="arrow" size={13} />
+                    </button>
+                  ) : null}
+                  {gap.route ? (
+                    <a className="agenda__gap-route" href={gap.route} target="_blank" rel="noreferrer">
+                      Маршрут
+                      <Icon name="external" size={12} />
+                    </a>
+                  ) : null}
+                </span>
               </li>
             ) : null}
 

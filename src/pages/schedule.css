@@ -1,4 +1,4 @@
-﻿/* Расписание: полоса дат и список выбранного дня. */
+/* Расписание: полоса дат и список выбранного дня. */
 
 .agenda {
   display: flex;
@@ -223,7 +223,6 @@
 .agenda__panel-title {
   font-size: 15px;
   font-weight: 600;
-  text-transform: capitalize;
 }
 
 
