@@ -12,7 +12,7 @@ function roleOf(index: number): TileRole {
 }
 
 /* Чем ближе к центру, тем выше плитка: отсюда объём без честной геометрии. */
-const DEPTH: Record<TileRole, number> = { core: 34, arm: 18, corner: 0 };
+const DEPTH: Record<TileRole, number> = { core: 46, arm: 24, corner: 0 };
 
 /** 3D-логотип: изометрическая решётка 3×3, реагирует на курсор, но не на касание. */
 export function PaperLattice() {

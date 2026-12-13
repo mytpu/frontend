@@ -1,4 +1,4 @@
-/* 3D-логотип помощника: изометрический крест из бумажных плиток. */
+/* 3D-логотип помощника: развёрнутый к экрану крест из бумажных плиток. */
 
 .lattice-logo {
   --lx: 0;
@@ -11,7 +11,7 @@
   place-items: center;
   align-self: stretch;
   min-height: 280px;
-  perspective: 1100px;
+  perspective: 780px;
   /* Логотип всегда над живым фоном витрины. */
   z-index: 1;
   pointer-events: auto;
@@ -33,15 +33,16 @@
   animation: logo-float 9s ease-in-out infinite;
 }
 
+/* Плита развёрнута к экрану: наклон мягче изометрии, объём держат слой Z и перспектива. */
 .lattice-logo__plane {
   display: grid;
   grid-template-columns: repeat(3, var(--logo-tile));
   gap: var(--logo-gap);
   transform-style: preserve-3d;
   transform:
-    translate(calc(var(--lx) * 14px), calc(var(--ly) * 14px))
-    rotateX(calc(53deg + var(--ly) * 5deg))
-    rotateZ(calc(-42deg + var(--lx) * 8deg))
+    translate(calc(var(--lx) * 16px), calc(var(--ly) * 16px))
+    rotateX(calc(34deg + var(--ly) * 6deg))
+    rotateZ(calc(-24deg + var(--lx) * 10deg))
     scale(var(--logo-scale));
   transition: transform 500ms var(--ease);
 }
@@ -111,7 +112,7 @@
     --logo-gap: 10px;
     --logo-scale: 0.86;
     min-height: 200px;
-    perspective: 800px;
+    perspective: 620px;
   }
 }
 
