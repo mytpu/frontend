@@ -12,15 +12,44 @@ export interface Building {
 
 const CITY = 'Томск, ';
 
-/* Подтверждённые адреса. Остальные корпуса — на кампусе вокруг пр. Ленина, 30,
-   но точный номер дома без API кампуса не выдумываем. */
+/* Адреса из перечня объектов ТПУ (tpu.ru/education/ovz/ovzobjects). Где перечень
+   не разделяет строения, адрес не ставим, чтобы не угадывать дом. */
 const ADDRESS: Record<string, string> = {
   bldg_main: 'пр. Ленина, 30',
+  bldg_1: 'ул. Советская, 73',
+  bldg_2: 'пр. Ленина, 43а',
+  bldg_3: 'пр. Ленина, 43',
+  bldg_4: 'пр. Ленина, 30а',
+  bldg_5: 'пр. Ленина, 30, стр. 1',
+  bldg_6: 'ул. Усова, 9в',
+  bldg_7: 'ул. Усова, 7, стр. 6',
   bldg_8: 'ул. Усова, 7',
   bldg_9: 'ул. Аркадия Иванова, 4',
   bldg_10: 'пр. Ленина, 2',
-  bldg_11: 'пр. Ленина, 2а',
+  bldg_11: 'пр. Ленина, 2, стр. 4',
+  bldg_15: 'пр. Ленина, 2, стр. 1',
+  bldg_18: 'ул. Савиных, 7',
+  bldg_19: 'ул. Советская, 73, стр. 1',
+  bldg_20: 'пр. Ленина, 2, стр. 5',
+  bldg_21: 'ул. Пирогова, 10б',
   bldg_ntb: 'ул. Белинского, 53а',
+  bldg_cyber: 'ул. Советская, 84/3',
+  bldg_sport: 'ул. Карпова, 4',
+  bldg_sbi: 'ул. Белинского, 51',
+  bldg_sanatorium: 'ул. Усова, 13',
+  dorm_1: 'пр. Ленина, 45',
+  dorm_2: 'пр. Кирова, 4',
+  dorm_5: 'ул. Пирогова, 18',
+  dorm_6: 'ул. Пирогова, 18а',
+  dorm_7: 'ул. Усова, 13а',
+  dorm_10: 'ул. Вершинина, 31',
+  dorm_11: 'ул. Вершинина, 33',
+  dorm_12: 'ул. Вершинина, 37',
+  dorm_13: 'ул. Вершинина, 39',
+  dorm_14: 'ул. Вершинина, 39а',
+  dorm_15: 'ул. Аркадия Иванова, 8',
+  dorm_16: 'ул. Вершинина, 46',
+  dorm_17: 'ул. Вершинина, 48',
 };
 
 export const KIND_LABEL: Record<BuildingKind, string> = {
@@ -127,7 +156,7 @@ export function mapLinks(id: string | null | undefined): MapLinks | null {
   return {
     tgis: `https://2gis.ru/tomsk/search/${encoded}`,
     yandex: building.address
-      ? `https://yandex.ru/maps/?rtext=~${encoded}&rtt=auto`
+      ? `https://yandex.ru/maps/?rtext=~${encoded}&rtt=pd`
       : `https://yandex.ru/maps/?text=${encoded}`,
   };
 }
