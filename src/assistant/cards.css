@@ -1,4 +1,4 @@
-/* Карточки инструментов шлюза, источники и черновик заявки. */
+﻿/* Карточки инструментов шлюза, источники и черновик заявки. */
 
 .card-tool {
   display: flex;
@@ -16,13 +16,32 @@
   gap: var(--space-2);
 }
 
-.card-tool__tool {
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: var(--chip-bg);
+/* Понятное имя вместо имени инструмента шлюза: сам `rasp_find` — в details. */
+.card-tool__name {
   color: var(--ink-2);
-  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
   font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.card-tool__tool {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+
+.card-tool__tool summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.card-tool__tool summary::-webkit-details-marker {
+  display: none;
+}
+
+.card-tool__tool code {
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
 }
 
 .card-tool__count {
@@ -147,123 +166,4 @@
   font-size: 12px;
   text-decoration: underline;
   text-underline-offset: 2px;
-}
-
-/* ---------- черновик заявки ---------- */
-
-.draft {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--accent-bright);
-  border-radius: var(--r-tile);
-  background: var(--surface);
-}
-
-.draft__head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.draft__title {
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.draft__field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.draft__label {
-  color: var(--ink-3);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
-.draft__input {
-  width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line-tile);
-  border-radius: var(--r-btn);
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 13px;
-}
-
-.draft__input:focus-visible {
-  border-color: var(--accent-bright);
-}
-
-.draft__input:disabled {
-  background: var(--surface-2);
-  color: var(--ink-2);
-}
-
-.draft__input--area {
-  resize: vertical;
-  font-family: inherit;
-}
-
-.draft__service {
-  color: var(--ink-2);
-  font-size: 12px;
-}
-
-.draft__foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--line);
-}
-
-.draft__hint {
-  flex: 1;
-  color: var(--ink-3);
-  font-size: 12px;
-}
-
-.draft__done {
-  padding: var(--space-3);
-  border-radius: var(--r-btn);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 12px;
-}
-
-.draft__review {
-  display: grid;
-  grid-template-columns: 90px minmax(0, 1fr);
-  gap: var(--space-2) var(--space-3);
-  margin-bottom: var(--space-4);
-  font-size: 13px;
-}
-
-.draft__review dt {
-  color: var(--ink-3);
-  font-size: 12px;
-}
-
-.draft__review dd {
-  margin: 0;
-}
-
-.draft__review-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-}
-@media (max-width: 640px) {
-  .draft__review {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
-  }
 }

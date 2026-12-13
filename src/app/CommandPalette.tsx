@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 import { Icon } from '@/shared/ui/Icon';
 
@@ -133,7 +133,11 @@ export function CommandPalette({ open, onClose, items }: CommandPaletteProps) {
       <ul className="palette__list" id="palette-list" role="listbox" aria-label="Результаты">
         {results.length === 0 ? (
           <li className="palette__empty">
-            Ничего не нашлось. <a href="/assistant">Спросите помощника</a> — он ищет по документам ТПУ.
+            Ничего не нашлось.{' '}
+            <Link to="/assistant" onClick={onClose}>
+              Спросите помощника
+            </Link>{' '}
+            — он ищет по документам ТПУ.
           </li>
         ) : null}
 

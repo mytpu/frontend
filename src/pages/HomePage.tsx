@@ -7,13 +7,9 @@ import { PageHeader } from '@/shared/ui/PageHeader';
 import { Board } from '@/board/Board';
 import { BoardConfigDialog } from '@/board/BoardConfigDialog';
 import { useBoard } from '@/board/boardStore';
+import { useNow } from '@/shared/lib/useNow';
 
 import './HomePage.css';
-
-
-/* Время одного визита: пересчитывать его на каждый рендер незачем. */
-const NOW = new Date();
-const DATE_LABEL = new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }).format(NOW);
 
 function greeting(hour: number): string {
   if (hour < 5) return 'Доброй ночи';
@@ -22,15 +18,20 @@ function greeting(hour: number): string {
   return 'Добрый вечер';
 }
 
+const dateFormat = new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+
 export function HomePage() {
   const board = useBoard();
   const [configOpen, setConfigOpen] = useState(false);
   const me = useViewer();
+  const now = useNow();
+
+  const dateLabel = dateFormat.format(now);
   const visible = board.items.filter((item) => item.visible);
 
   return (
     <>
-      <PageHeader eyebrow={DATE_LABEL} title={`${greeting(NOW.getHours())}, ${me.name}`}>
+      <PageHeader eyebrow={dateLabel} title={`${greeting(now.getHours())}, ${me.name}`}>
         <Chip tone="demo">демо</Chip>
         <button className="btn btn--outline" type="button" onClick={() => setConfigOpen(true)}>
           <Icon name="settings" size={16} />
@@ -38,21 +39,20 @@ export function HomePage() {
         </button>
       </PageHeader>
 
-
       {visible.length > 0 ? (
-          <Board board={board} />
-        ) : (
-          <section className="home__blank">
-            <h2 className="home__blank-title">На доске пусто</h2>
-            <p className="home__blank-text">
-              Виджеты скрыты. Верните расписание и дедлайны — или соберите доску заново.
-            </p>
-            <div className="home__blank-actions">
-              <button className="btn btn--contrast" type="button" onClick={() => setConfigOpen(true)}>
-                Выбрать виджеты
-              </button>
-            </div>
-          </section>
+        <Board board={board} />
+      ) : (
+        <section className="home__blank">
+          <h2 className="home__blank-title">На доске пусто</h2>
+          <p className="home__blank-text">
+            Виджеты скрыты. Верните расписание и дедлайны — или соберите доску заново.
+          </p>
+          <div className="home__blank-actions">
+            <button className="btn btn--contrast" type="button" onClick={() => setConfigOpen(true)}>
+              Выбрать виджеты
+            </button>
+          </div>
+        </section>
       )}
 
       <BoardConfigDialog open={configOpen} onClose={() => setConfigOpen(false)} board={board} />

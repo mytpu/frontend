@@ -66,11 +66,15 @@ export function ChatCardView({ card }: { card: ChatCard }) {
   return <GenericView card={card} />;
 }
 
-function CardHead({ tool, count }: { tool: string; count?: number }) {
+function CardHead({ title, tool, count }: { title: string; tool: string; count?: number }) {
   return (
     <header className="card-tool__head">
-      <code className="card-tool__tool">{tool}</code>
+      <span className="card-tool__name">{title}</span>
       {typeof count === 'number' ? <span className="card-tool__count">{count}</span> : null}
+      <details className="card-tool__tool">
+        <summary>инструмент</summary>
+        <code>{tool}</code>
+      </details>
     </header>
   );
 }
@@ -78,7 +82,7 @@ function CardHead({ tool, count }: { tool: string; count?: number }) {
 function RaspView({ data, summary, hint }: { data: RaspCardData; summary: string; hint?: string }) {
   return (
     <section className="card-tool">
-      <CardHead tool="rasp_find" count={data.total} />
+      <CardHead title="Расписание ТПУ" tool="rasp_find" count={data.total} />
       <p className="card-tool__summary">{summary}</p>
 
       {data.items.length > 0 ? (
@@ -111,7 +115,7 @@ function RaspView({ data, summary, hint }: { data: RaspCardData; summary: string
 function DocsView({ data, summary, hint }: { data: DocsCardData; summary: string; hint?: string }) {
   return (
     <section className="card-tool">
-      <CardHead tool="docs_search" count={data.hits.length} />
+      <CardHead title="Документы ТПУ" tool="docs_search" count={data.hits.length} />
       <p className="card-tool__summary">{summary}</p>
 
       {data.hits.length > 0 ? (
@@ -140,7 +144,7 @@ function DocsView({ data, summary, hint }: { data: DocsCardData; summary: string
 function GenericView({ card }: { card: ChatCard }) {
   return (
     <section className="card-tool">
-      <CardHead tool={card.tool} />
+      <CardHead title="Данные сервиса" tool={card.tool} />
       <p className="card-tool__summary">{card.summary}</p>
       {card.hint ? <p className="card-tool__hint">{card.hint}</p> : null}
       <details className="card-tool__raw">
