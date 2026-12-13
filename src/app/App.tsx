@@ -7,25 +7,30 @@ import { HomePage } from '@/pages/HomePage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { SchedulePage } from '@/pages/SchedulePage';
 import { ServicesPage } from '@/pages/ServicesPage';
+import { ShardField } from '@/shared/ui/ShardField';
 
 import { AppShell } from './AppShell';
 
 export function App() {
   return (
-    <SessionGate>
-      <BrowserRouter>
-        <Routes>
-          <Route element={<AppShell />}>
-            <Route index element={<HomePage />} />
-            <Route path="assistant" element={<AssistantPage />} />
-            <Route path="schedule" element={<SchedulePage />} />
-            <Route path="map" element={<CampusMapPage />} />
-            <Route path="services" element={<ServicesPage />} />
-            <Route path="profile" element={<ProfilePage />} />
-            <Route path="*" element={<HomePage />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
-    </SessionGate>
+    <>
+      {/* Фон-треугольники живут вне роутера: они одинаковы на всех экранах, включая вход. */}
+      <ShardField />
+      <SessionGate>
+        <BrowserRouter>
+          <Routes>
+            <Route element={<AppShell />}>
+              <Route index element={<HomePage />} />
+              <Route path="assistant" element={<AssistantPage />} />
+              <Route path="schedule" element={<SchedulePage />} />
+              <Route path="map" element={<CampusMapPage />} />
+              <Route path="services" element={<ServicesPage />} />
+              <Route path="profile" element={<ProfilePage />} />
+              <Route path="*" element={<HomePage />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </SessionGate>
+    </>
   );
 }

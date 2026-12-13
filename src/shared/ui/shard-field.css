@@ -1,0 +1,26 @@
+/* Фон-треугольники: слой над бумагой и под интерфейсом. Кликов сам не ловит. */
+
+.shard-field {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Пока треугольник тянут, весь слой поднимается над карточками — видно, что именно тащишь. */
+.shard-field--drag {
+  z-index: 2;
+}
+
+body.is-shard-dragging {
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shard-field--drag {
+    z-index: 1;
+  }
+}

@@ -1,4 +1,7 @@
 .signin {
+  /* Выше фонового слоя треугольников: карточка входа остаётся читаемой. */
+  position: relative;
+  z-index: 1;
   display: grid;
   min-height: 100dvh;
   place-items: center;
