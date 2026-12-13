@@ -28,7 +28,8 @@ export type IconName =
   | 'lock'
   | 'power'
   | 'spark'
-  | 'grip';
+  | 'grip'
+  | 'map';
 
 /* Только контурные иконки 24×24, stroke = currentColor: так они красятся токенами темы. */
 const PATHS: Record<IconName, string> = {
@@ -60,6 +61,7 @@ const PATHS: Record<IconName, string> = {
   power: 'M12 4v7.5M7.6 6.6a7 7 0 1 0 8.8 0',
   spark: 'M12 3.5l1.8 5.2L19 10.5l-5.2 1.8L12 17.5l-1.8-5.2L5 10.5l5.2-1.8z',
   grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
+  map: 'M9 4 3 7v13l6-3 6 3 6-3V4l-6 3-6-3zM9 4v13M15 7v13',
 };
 
 interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
