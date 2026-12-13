@@ -1,12 +1,4 @@
-/* Главная: ошибка данных и пустая доска. */
-
-.home__error {
-  padding: var(--space-4);
-  border-radius: var(--r-tile);
-  background: var(--danger-soft);
-  color: var(--danger);
-  font-size: 13px;
-}
+/* Главная: пустая доска. */
 
 .home__blank {
   display: flex;

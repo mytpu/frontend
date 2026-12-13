@@ -1,4 +1,4 @@
-/* Внутренности виджетов: строки списков, идущая пара, оценки. */
+/* Внутренности виджетов: строки списков. */
 
 .widget {
   height: 100%;
@@ -8,11 +8,6 @@
   padding: var(--space-4) 0;
   color: var(--ink-3);
   font-size: 13px;
-}
-
-.widget__foot {
-  color: var(--ink-3);
-  font-size: 12px;
 }
 
 .rows {
@@ -85,137 +80,4 @@
 .row__side--time {
   color: var(--ink-3);
   font-size: 12px;
-}
-
-/* ---------- идущая пара ---------- */
-
-.now {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--r-now);
-  background: var(--now-bg);
-  color: var(--now-text);
-}
-
-.now__row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.now__label {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.now__left {
-  font-size: 12px;
-}
-
-.now__subject {
-  color: var(--now-title);
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.now__meta {
-  font-size: 12px;
-}
-
-/* ---------- пары ---------- */
-
-.pairs {
-  display: flex;
-  flex-direction: column;
-}
-
-.pair {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
-  border-top: 1px solid var(--line);
-}
-
-.pair:first-child {
-  border-top: 0;
-}
-
-.pair__time {
-  flex: none;
-  width: 46px;
-  color: var(--ink-2);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-
-.pair__body {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-}
-
-.pair__subject {
-  overflow: hidden;
-  font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pair__meta {
-  color: var(--ink-3);
-  font-size: 12px;
-}
-
-/* Аудитория внутри пары — вход на карту кампуса. */
-.pair__link {
-  padding: 0;
-  color: inherit;
-  font-size: inherit;
-  text-decoration: underline;
-  text-decoration-color: currentColor;
-  text-underline-offset: 2px;
-  opacity: 0.85;
-}
-
-.pair__link:hover {
-  color: var(--accent);
-  opacity: 1;
-}
-
-.pair--past .pair__subject {
-  color: var(--ink-3);
-}
-
-.pair--now .pair__subject {
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.mark {
-  display: grid;
-  place-items: center;
-  min-width: 28px;
-  height: 28px;
-  border-radius: var(--r-btn);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.mark--good {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-.mark--low {
-  background: var(--warn-soft);
-  color: var(--warn-text);
 }

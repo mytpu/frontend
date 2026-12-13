@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { calendarUrl, searchSchedule, ScheduleSearchError, type ScheduleResults } from '@/api/schedule';
 import { SESSION_EXPIRED } from '@/auth/session';
