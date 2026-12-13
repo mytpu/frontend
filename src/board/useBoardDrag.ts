@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom';
 import type { BoardApi, WidgetId } from './boardStore';
 
 const TILT = 5;
+const RETURN_MS = 240;
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
 interface DragState {
@@ -56,6 +57,28 @@ export function useBoardDrag({ board, elementOf, measure, flipFrom, nearest }: D
     frame.current = requestAnimationFrame(loop);
   }
 
+  /** Отпустили над своим же местом или мимо ячеек — карточка возвращается плавно, а не рывком. */
+  function settleBack(element: HTMLElement) {
+    element.style.willChange = '';
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      element.style.transform = '';
+      element.style.zIndex = '';
+      return;
+    }
+
+    element.style.zIndex = '4';
+    element.style.transition = `transform ${RETURN_MS}ms cubic-bezier(.2,.8,.2,1)`;
+    element.style.transform = '';
+
+    const done = () => {
+      element.style.transition = '';
+      element.style.zIndex = '';
+      element.removeEventListener('transitionend', done);
+    };
+    element.addEventListener('transitionend', done);
+    window.setTimeout(done, RETURN_MS + 60);
+  }
+
   function startDrag(event: ReactPointerEvent<HTMLButtonElement>, id: WidgetId) {
     if (event.button !== 0) return;
     event.preventDefault();
@@ -64,6 +87,8 @@ export function useBoardDrag({ board, elementOf, measure, flipFrom, nearest }: D
     if (!element) return;
 
     event.currentTarget.setPointerCapture(event.pointerId);
+    element.style.transition = '';
+    element.style.zIndex = '';
     drag.current = {
       id,
       element,
@@ -113,11 +138,6 @@ export function useBoardDrag({ board, elementOf, measure, flipFrom, nearest }: D
 
       const state = drag.current;
       drag.current = null;
-      if (state) {
-        state.element.style.transform = '';
-        state.element.style.zIndex = '';
-        state.element.style.willChange = '';
-      }
 
       const from = state?.id ?? null;
       const to = over.current;
@@ -125,11 +145,19 @@ export function useBoardDrag({ board, elementOf, measure, flipFrom, nearest }: D
       setDragId(null);
       setOverId(null);
 
+      if (!state) return;
+
       if (from && to && from !== to) {
+        state.element.style.transform = '';
+        state.element.style.zIndex = '';
+        state.element.style.willChange = '';
         const before = measure();
         flushSync(() => board.reorder(from, to));
         flipFrom(before);
+        return;
       }
+
+      settleBack(state.element);
     }
 
     window.addEventListener('pointermove', onMove);
