@@ -72,11 +72,13 @@ export function CampusMapPage() {
     );
   }, [filter, query]);
 
-  function select(id: string | null, nextRoom = '') {
+  /** Корпус выбирается поверх аудитории: номер из виджета остаётся, пока не сняли выбор. */
+  function select(id: string | null, nextRoom?: string) {
     const next = new URLSearchParams(params);
     if (id) next.set('focus', id);
     else next.delete('focus');
-    if (nextRoom) next.set('room', nextRoom);
+    const keep = nextRoom ?? (id ? room : '');
+    if (keep) next.set('room', keep);
     else next.delete('room');
     setParams(next, { replace: true });
   }
@@ -122,7 +124,11 @@ export function CampusMapPage() {
               <PlaceLinks id={active.id} />
             </aside>
           ) : (
-            <p className="map__hint">Клик по корпусу — подлёт камеры. Колёсико — масштаб.</p>
+            <p className="map__hint">
+              {room
+                ? `Ауд. ${room} — выберите корпус на карте.`
+                : 'Клик по корпусу — подлёт камеры. Колёсико — масштаб.'}
+            </p>
           )}
         </div>
 
