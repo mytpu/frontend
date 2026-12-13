@@ -7,53 +7,69 @@ import type { ServiceId } from '@/api/types';
    а битое или устаревшее значение не ломает главную — оно замещается умолчанием. */
 
 export type WidgetId = 'today' | 'deadlines' | 'inbox' | 'marks' | 'requests';
-export type WidgetSize = 'S' | 'M' | 'L';
+
+/** Ширина в колонках шестиколоночной сетки и высота в рядах. */
+export type WidgetCols = 2 | 3 | 4 | 6;
+export type WidgetRows = 1 | 2;
+
+/** Старый формат размера: нужен только для чтения сохранённых настроек. */
+type LegacySize = 'S' | 'M' | 'L';
 
 export interface WidgetMeta {
   id: WidgetId;
   title: string;
   service: ServiceId;
   serviceLabel: string;
-  defaultSize: WidgetSize;
+  cols: WidgetCols;
+  rows: WidgetRows;
 }
 
 export interface BoardItem {
   id: WidgetId;
   visible: boolean;
-  size: WidgetSize;
+  cols: WidgetCols;
+  rows: WidgetRows;
 }
 
 export interface BoardApi {
   items: BoardItem[];
   isCustom: boolean;
   toggle: (id: WidgetId) => void;
-  setSize: (id: WidgetId, size: WidgetSize) => void;
+  setGrid: (id: WidgetId, cols: WidgetCols, rows: WidgetRows) => void;
   move: (id: WidgetId, direction: -1 | 1) => void;
   reorder: (from: WidgetId, to: WidgetId) => void;
   reset: () => void;
 }
 
+export const COLS: WidgetCols[] = [2, 3, 4, 6];
+
 export const WIDGETS: WidgetMeta[] = [
-  { id: 'today', title: 'Моё расписание', service: 'rasp', serviceLabel: 'Расписание', defaultSize: 'L' },
-  { id: 'deadlines', title: 'Дедлайны', service: 'moodle', serviceLabel: 'Moodle', defaultSize: 'M' },
-  { id: 'inbox', title: 'Почта и курсы', service: 'mail', serviceLabel: 'Почта', defaultSize: 'M' },
-  { id: 'marks', title: 'Оценки', service: 'lk', serviceLabel: 'Личный кабинет', defaultSize: 'M' },
-  { id: 'requests', title: 'Заявки', service: 'help', serviceLabel: 'help.tpu.ru', defaultSize: 'M' },
+  { id: 'today', title: 'Сегодня', service: 'rasp', serviceLabel: 'Расписание', cols: 6, rows: 2 },
+  { id: 'deadlines', title: 'Дедлайны', service: 'moodle', serviceLabel: 'Moodle', cols: 3, rows: 1 },
+  { id: 'inbox', title: 'Почта и курсы', service: 'mail', serviceLabel: 'Почта', cols: 3, rows: 1 },
+  { id: 'marks', title: 'Оценки', service: 'lk', serviceLabel: 'Личный кабинет', cols: 3, rows: 1 },
+  { id: 'requests', title: 'Заявки', service: 'help', serviceLabel: 'help.tpu.ru', cols: 3, rows: 1 },
 ];
 
 const STORAGE_KEY = 'mytpu.board.v1';
-const SIZES: WidgetSize[] = ['S', 'M', 'L'];
 
-const DEFAULT_ITEMS: BoardItem[] = WIDGETS.map((widget) => ({
-  id: widget.id,
-  visible: true,
-  size: widget.defaultSize,
-}));
+const DEFAULT_ITEMS: BoardItem[] = WIDGETS.map(({ id, cols, rows }) => ({ id, visible: true, cols, rows }));
 
 const known = (value: string): value is WidgetId => WIDGETS.some((widget) => widget.id === value);
 
-function isSize(value: unknown): value is WidgetSize {
-  return typeof value === 'string' && (SIZES as string[]).includes(value);
+function isCols(value: unknown): value is WidgetCols {
+  return typeof value === 'number' && (COLS as number[]).includes(value);
+}
+
+function isRows(value: unknown): value is WidgetRows {
+  return value === 1 || value === 2;
+}
+
+function fromLegacy(size: unknown, fallback: WidgetMeta): Pick<BoardItem, 'cols' | 'rows'> {
+  if (size === 'S') return { cols: 2, rows: 1 };
+  if (size === 'M') return { cols: 3, rows: 1 };
+  if (size === 'L') return { cols: 6, rows: 2 };
+  return { cols: fallback.cols, rows: fallback.rows };
 }
 
 /** Чтение настройки: неизвестные виджеты выбрасываем, пропущенные — добавляем из умолчаний. */
@@ -71,10 +87,14 @@ function read(): BoardItem[] {
       const record = entry as Record<string, unknown>;
       const id = record.id;
       if (typeof id !== 'string' || !known(id) || items.some((item) => item.id === id)) continue;
+
+      const meta = WIDGETS.find((widget) => widget.id === id) ?? WIDGETS[0];
+      const legacy = fromLegacy(record.size as LegacySize, meta);
       items.push({
         id,
         visible: record.visible !== false,
-        size: isSize(record.size) ? record.size : (WIDGETS.find((w) => w.id === id)?.defaultSize ?? 'M'),
+        cols: isCols(record.cols) ? record.cols : legacy.cols,
+        rows: isRows(record.rows) ? record.rows : legacy.rows,
       });
     }
 
@@ -107,8 +127,8 @@ export function useBoard(): BoardApi {
     setItems((current) => current.map((item) => (item.id === id ? { ...item, visible: !item.visible } : item)));
   }, []);
 
-  const setSize = useCallback((id: WidgetId, size: WidgetSize) => {
-    setItems((current) => current.map((item) => (item.id === id ? { ...item, size } : item)));
+  const setGrid = useCallback((id: WidgetId, cols: WidgetCols, rows: WidgetRows) => {
+    setItems((current) => current.map((item) => (item.id === id ? { ...item, cols, rows } : item)));
   }, []);
 
   const move = useCallback((id: WidgetId, direction: -1 | 1) => {
@@ -142,21 +162,25 @@ export function useBoard(): BoardApi {
     () =>
       items.some((item, index) => {
         const fallback = DEFAULT_ITEMS[index];
-        return item.id !== fallback.id || item.size !== fallback.size || item.visible !== fallback.visible;
+        return (
+          item.id !== fallback.id ||
+          item.cols !== fallback.cols ||
+          item.rows !== fallback.rows ||
+          item.visible !== fallback.visible
+        );
       }),
     [items],
   );
 
-  return { items, isCustom, toggle, setSize, move, reorder, reset };
+  return { items, isCustom, toggle, setGrid, move, reorder, reset };
 }
 
 export function widgetMeta(id: WidgetId): WidgetMeta {
   return WIDGETS.find((widget) => widget.id === id) ?? WIDGETS[0];
 }
 
-/** Сколько строк показывать при размере S/M/L: маленький виджет — короткая выжимка. */
-export function rowsFor(size: WidgetSize): number {
-  if (size === 'S') return 2;
-  if (size === 'M') return 3;
-  return 6;
+/** Сколько строк списка показывать: узкий виджет — короткая выжимка, высокий — до шести. */
+export function rowsFor(cols: WidgetCols, rows: WidgetRows): number {
+  if (rows === 2) return 6;
+  return cols <= 2 ? 2 : 3;
 }

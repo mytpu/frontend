@@ -1,41 +1,12 @@
-/* Сетка доски: шесть колонок, размеры S/M/L. */
+/* Сетка доски: шесть колонок, ширина 2/3/4/6 и высота в один-два ряда. */
 
 .board {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: var(--space-4);
-  align-items: start;
+  align-items: stretch;
   grid-auto-flow: dense;
-}
-
-.board__cell--s {
-  grid-column: span 2;
-}
-
-.board__cell--m {
-  grid-column: span 3;
-}
-
-.board__cell--l {
-  grid-column: span 6;
-}
-
-@media (max-width: 1100px) {
-  .board__cell--s {
-    grid-column: span 3;
-  }
-}
-
-@media (max-width: 720px) {
-  .board {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .board__cell--s,
-  .board__cell--m,
-  .board__cell--l {
-    grid-column: span 1;
-  }
+  perspective: 1100px;
 }
 
 .board__cell {
@@ -43,22 +14,77 @@
   min-width: 0;
 }
 
+.board__cell--c2 {
+  grid-column: span 2;
+}
+
+.board__cell--c3 {
+  grid-column: span 3;
+}
+
+.board__cell--c4 {
+  grid-column: span 4;
+}
+
+.board__cell--c6 {
+  grid-column: span 6;
+}
+
+.board__cell--r2 {
+  grid-row: span 2;
+}
+
+/* ---------- бумажный подъём при перетаскивании ---------- */
+
 .board__cell--dragging {
-  opacity: 0.55;
+  z-index: 4;
+  cursor: grabbing;
+}
+
+.board__cell--dragging .board__face--front {
+  box-shadow: var(--shadow-3);
+}
+
+.board__cell--over .board__face--front::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: calc(var(--r-card) + 3px);
+  box-shadow:
+    0 0 0 2px var(--accent-soft),
+    inset 0 0 0 1px var(--accent-bright);
   pointer-events: none;
 }
 
-.board__cell--over {
-  outline: 2px dashed var(--accent-bright);
-  outline-offset: 4px;
-  border-radius: var(--r-card);
+/* ---------- оборот карточки ---------- */
+
+.board__flip {
+  position: relative;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 480ms var(--ease);
+}
+
+.board__cell[data-flipped] .board__flip {
+  transform: rotateY(180deg);
+}
+
+.board__face {
+  backface-visibility: hidden;
+}
+
+.board__face--front {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
 .board__tools {
   position: absolute;
   top: var(--space-2);
   right: var(--space-2);
-  z-index: 2;
+  z-index: 3;
   display: flex;
   align-items: center;
   gap: var(--space-1);
@@ -116,9 +142,82 @@
   color: var(--accent);
 }
 
+/* ---------- уголок-сгиб для ресайза ---------- */
+
+.board__resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  width: 26px;
+  height: 26px;
+  border-bottom-right-radius: var(--r-card);
+  background: linear-gradient(315deg, var(--accent-soft) 0 50%, transparent 50%);
+  cursor: nwse-resize;
+  touch-action: none;
+  opacity: 0.55;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+.board__cell:hover .board__resize,
+.board__cell:focus-within .board__resize {
+  opacity: 1;
+}
+
+.board__ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  border: 1px dashed var(--accent-bright);
+  border-radius: var(--r-card);
+  background: var(--accent-soft);
+  opacity: 0.4;
+  pointer-events: none;
+  transition: width 90ms linear, height 90ms linear;
+}
+
+@media (max-width: 1100px) {
+  .board__cell--c2 {
+    grid-column: span 3;
+  }
+
+  .board__cell--c4 {
+    grid-column: span 6;
+  }
+}
+
+@media (max-width: 720px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .board__cell--c2,
+  .board__cell--c3,
+  .board__cell--c4,
+  .board__cell--c6 {
+    grid-column: span 1;
+  }
+
+  .board__cell--r2 {
+    grid-row: span 1;
+  }
+}
+
 @media (hover: none) {
-  .board__tools {
+  .board__tools,
+  .board__resize {
     opacity: 1;
+  }
+
+  .board__tools {
     transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board__flip,
+  .board__ghost {
+    transition: none;
   }
 }

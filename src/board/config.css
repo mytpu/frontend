@@ -68,30 +68,6 @@
   font-size: 12px;
 }
 
-.cfg__sizes {
-  display: flex;
-  flex: none;
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--r-btn);
-  background: var(--chip-bg);
-}
-
-.cfg__size {
-  min-width: 30px;
-  height: 26px;
-  border-radius: 7px;
-  color: var(--ink-2);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.cfg__size--on {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--shadow-1);
-}
-
 .cfg__move {
   display: flex;
   flex: none;
@@ -115,12 +91,6 @@
 .cfg__arrow:disabled {
   cursor: default;
   opacity: 0.3;
-}
-
-.cfg__hint {
-  margin-top: var(--space-4);
-  color: var(--ink-3);
-  font-size: 12px;
 }
 
 .cfg__foot {

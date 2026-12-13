@@ -5,7 +5,7 @@ import { Icon } from '@/shared/ui/Icon';
 
 import { WidgetFrame } from '../WidgetFrame';
 import { rowsFor } from '../boardStore';
-import type { WidgetSize } from '../boardStore';
+import type { WidgetCols, WidgetRows } from '../boardStore';
 
 
 const SOURCE: Record<InboxSource, { label: string; icon: 'mail' | 'book' | 'help' }> = {
@@ -14,14 +14,15 @@ const SOURCE: Record<InboxSource, { label: string; icon: 'mail' | 'book' | 'help
   help: { label: 'Заявки', icon: 'help' },
 };
 
-export function InboxWidget({ size }: { size: WidgetSize }) {
+export function InboxWidget({ cols, rows }: { cols: WidgetCols; rows: WidgetRows }) {
   const result = useAsync(api.inbox);
-  const limit = rowsFor(size);
+  const limit = rowsFor(cols, rows);
 
   return (
     <WidgetFrame
       title="Почта и курсы"
-      size={size}
+      cols={cols}
+      rows={rows}
       result={result}
       emptyText="Новых писем и сообщений нет"
       isEmpty={(data: InboxItem[]) => data.length === 0}

@@ -1,0 +1,87 @@
+/* Оборот карточки: локальные настройки ширины и высоты. */
+
+.board__face--back {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  overflow: auto;
+  padding: var(--space-4);
+  border: 1px solid var(--line-tile);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  transform: rotateY(180deg);
+}
+
+.board__back-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+.board__back-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.board__back-label {
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.board__back-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.board__back-choice {
+  height: 28px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-tile);
+  border-radius: var(--r-pill);
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.board__back-choice[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.board__back-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-3);
+}
+
+.board__back-hide {
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.board__back-done {
+  height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--r-btn);
+  background: var(--contrast);
+  color: var(--on-contrast);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ---------- инструменты ---------- */
+

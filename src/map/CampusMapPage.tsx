@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
@@ -52,12 +52,14 @@ export function CampusMapPage() {
   const [params, setParams] = useSearchParams();
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
-  const today = useAsync(api.today);
+  const loadAgenda = useCallback(() => api.agenda(0), []);
+  const agenda = useAsync(loadAgenda);
 
   const focus = params.get('focus');
   const room = params.get('room') ?? '';
   const active = buildingById(focus);
-  const hop = today.state.status === 'ready' ? todayHop(today.state.data.pairs) : null;
+  const todayDay = agenda.state.status === 'ready' ? agenda.state.data.days.find((day) => day.isToday) : null;
+  const hop = todayDay ? todayHop(todayDay.pairs) : null;
   const hopRoute = hop ? routeBetween(hop.fromId, hop.toId) : null;
   const floor = floorOf(room);
 
@@ -190,11 +192,12 @@ export function CampusMapPage() {
 
           {list.length === 0 ? <p className="map__empty">Ничего не нашлось</p> : null}
 
-          {today.state.status === 'ready' && hop ? null : (
+          {agenda.state.status === 'ready' && !hop ? (
             <p className="map__foot">Пары сегодня без переездов между корпусами.</p>
-          )}
+          ) : null}
         </div>
       </section>
     </>
   );
 }
+

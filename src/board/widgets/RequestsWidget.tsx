@@ -6,7 +6,7 @@ import type { ChipTone } from '@/shared/ui/Card';
 
 import { WidgetFrame } from '../WidgetFrame';
 import { rowsFor } from '../boardStore';
-import type { WidgetSize } from '../boardStore';
+import type { WidgetCols, WidgetRows } from '../boardStore';
 
 
 const TONE: Record<RequestStatus, ChipTone> = {
@@ -15,14 +15,15 @@ const TONE: Record<RequestStatus, ChipTone> = {
   решено: 'ok',
 };
 
-export function RequestsWidget({ size }: { size: WidgetSize }) {
+export function RequestsWidget({ cols, rows }: { cols: WidgetCols; rows: WidgetRows }) {
   const result = useAsync(api.requests);
-  const limit = rowsFor(size);
+  const limit = rowsFor(cols, rows);
 
   return (
     <WidgetFrame
       title="Заявки"
-      size={size}
+      cols={cols}
+      rows={rows}
       result={result}
       emptyText="Открытых заявок нет"
       isEmpty={(data: Request[]) => data.length === 0}

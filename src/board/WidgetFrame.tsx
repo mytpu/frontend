@@ -3,13 +3,14 @@ import type { ReactNode } from 'react';
 import type { AsyncResult } from '@/shared/lib/useAsync';
 import { Card, ErrorBlock, Skeleton } from '@/shared/ui/Card';
 
-import type { WidgetSize } from './boardStore';
+import type { WidgetCols, WidgetRows } from './boardStore';
 
 import './widgets/widgets.css';
 
 interface WidgetFrameProps<T> {
   title: string;
-  size: WidgetSize;
+  cols: WidgetCols;
+  rows: WidgetRows;
   result: AsyncResult<T>;
   emptyText: string;
   isEmpty?: (data: T) => boolean;
@@ -18,12 +19,13 @@ interface WidgetFrameProps<T> {
 
 /** Рамка виджета: своё состояние загрузки, пустоты и ошибки у каждого сервиса.
     Упавший Moodle не превращает главную в экран ошибки — остальные виджеты живут. */
-export function WidgetFrame<T>({ title, size, result, emptyText, isEmpty, children }: WidgetFrameProps<T>) {
+export function WidgetFrame<T>({ title, cols, rows, result, emptyText, isEmpty, children }: WidgetFrameProps<T>) {
   const { state, reload } = result;
+  const lines = rows === 2 ? 6 : cols <= 2 ? 2 : 4;
 
   return (
-    <Card title={title} className={`widget widget--${size.toLowerCase()}`}>
-      {state.status === 'loading' ? <Skeleton lines={size === 'S' ? 2 : 4} /> : null}
+    <Card title={title} className="widget">
+      {state.status === 'loading' ? <Skeleton lines={lines} /> : null}
 
       {state.status === 'error' ? <ErrorBlock message={state.message} onRetry={reload} compact /> : null}
 

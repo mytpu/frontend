@@ -7,7 +7,7 @@ import { Chip } from '@/shared/ui/Card';
 
 import { WidgetFrame } from '../WidgetFrame';
 import { rowsFor } from '../boardStore';
-import type { WidgetSize } from '../boardStore';
+import type { WidgetCols, WidgetRows } from '../boardStore';
 
 import './deadlines.css';
 
@@ -23,9 +23,9 @@ function readDone(): string[] {
   }
 }
 
-export function DeadlinesWidget({ size }: { size: WidgetSize }) {
+export function DeadlinesWidget({ cols, rows }: { cols: WidgetCols; rows: WidgetRows }) {
   const result = useAsync(api.deadlines);
-  const limit = rowsFor(size);
+  const limit = rowsFor(cols, rows);
   const [done, setDone] = useState<string[]>(readDone);
 
   useEffect(() => {
@@ -43,7 +43,8 @@ export function DeadlinesWidget({ size }: { size: WidgetSize }) {
   return (
     <WidgetFrame
       title="Дедлайны"
-      size={size}
+      cols={cols}
+      rows={rows}
       result={result}
       emptyText="Дедлайнов нет — все задания закрыты"
       isEmpty={(data: Deadline[]) => data.length === 0}

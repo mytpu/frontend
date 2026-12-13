@@ -1,13 +1,10 @@
 import { Icon } from '@/shared/ui/Icon';
 import { Dialog } from '@/shared/ui/Dialog';
 
-import type { BoardApi, WidgetSize } from './boardStore';
+import type { BoardApi } from './boardStore';
 import { WIDGETS } from './boardStore';
 
 import './config.css';
-
-const SIZES: WidgetSize[] = ['S', 'M', 'L'];
-const SIZE_TITLE: Record<WidgetSize, string> = { S: 'маленький', M: 'средний', L: 'во всю ширину' };
 
 interface BoardConfigDialogProps {
   open: boolean;
@@ -15,8 +12,8 @@ interface BoardConfigDialogProps {
   board: BoardApi;
 }
 
-/** Конструктор доски: включить нужное, задать размер и порядок. Порядок — кнопками, а не перетаскиванием:
-    так он работает с клавиатуры и не тянет библиотеку. */
+/** Конструктор доски: вернуть скрытые виджеты, поменять порядок и сбросить раскладку.
+    Размер и настройка отдельной карточки живут на её обороте. */
 export function BoardConfigDialog({ open, onClose, board }: BoardConfigDialogProps) {
   return (
     <Dialog open={open} onClose={onClose} title="Настроить доску" variant="wide">
@@ -41,21 +38,6 @@ export function BoardConfigDialog({ open, onClose, board }: BoardConfigDialogPro
               <span className="cfg__text">
                 <span className="cfg__title">{meta.title}</span>
                 <span className="cfg__meta">{meta.serviceLabel}</span>
-              </span>
-
-              <span className="cfg__sizes" role="group" aria-label={`Размер виджета ${meta.title}`}>
-                {SIZES.map((size) => (
-                  <button
-                    key={size}
-                    className={`cfg__size${item.size === size ? ' cfg__size--on' : ''}`}
-                    type="button"
-                    aria-pressed={item.size === size}
-                    title={SIZE_TITLE[size]}
-                    onClick={() => board.setSize(item.id, size)}
-                  >
-                    {size}
-                  </button>
-                ))}
               </span>
 
               <span className="cfg__move">
