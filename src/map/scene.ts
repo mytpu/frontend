@@ -5,6 +5,7 @@ import type { ThemeMode } from '@/shared/theme/context';
 
 import { applyTheme, disposeModel, highlight, loadCampus, routeLine } from './campus';
 import type { CampusModel } from './campus';
+import { createFlight } from './flight';
 
 export interface CampusSceneApi {
   setTheme: (mode: ThemeMode) => void;
@@ -83,9 +84,8 @@ export function createCampusScene(host: HTMLElement, options: CampusSceneOptions
   let line: THREE.Line | null = null;
   let dead = false;
 
-  const flightPos = new THREE.Vector3().copy(OVERVIEW_POS);
-  const flightTarget = new THREE.Vector3().copy(OVERVIEW_TARGET);
-  let flying = false;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const flight = createFlight(camera, controls.target, reduce);
 
   function paintTheme(next: ThemeMode) {
     theme = next;
@@ -119,9 +119,8 @@ export function createCampusScene(host: HTMLElement, options: CampusSceneOptions
     if (model) highlight(model, theme, id);
     if (!model || !id) {
       ring.visible = false;
-      flightPos.copy(OVERVIEW_POS);
-      flightTarget.copy(OVERVIEW_TARGET);
-      flying = true;
+      flight.move(OVERVIEW_POS, OVERVIEW_TARGET);
+      invalidate();
       return;
     }
 
@@ -131,13 +130,13 @@ export function createCampusScene(host: HTMLElement, options: CampusSceneOptions
     const radius = Math.max(building.size.x, building.size.z, 36);
     const distance = clamp(radius * 2.6, 120, 720);
 
-    flightTarget.copy(building.center);
-    flightPos.copy(building.center).addScaledVector(ISO, distance);
-    flightPos.y = Math.max(flightPos.y, building.center.y + building.size.y + 60);
+    const position = building.center.clone().addScaledVector(ISO, distance);
+    position.y = Math.max(position.y, building.center.y + building.size.y + 60);
     ring.position.set(building.center.x, 0.6, building.center.z);
     ring.scale.setScalar(radius);
     ring.visible = true;
-    flying = true;
+    flight.move(position, building.center);
+    invalidate();
   }
 
   loadCampus()
@@ -151,6 +150,7 @@ export function createCampusScene(host: HTMLElement, options: CampusSceneOptions
       paintTheme(theme);
       focusOn(selected);
       paintRoute();
+      invalidate();
     })
     .catch((error: Error) => options.onError(error.message));
 
@@ -160,7 +160,7 @@ export function createCampusScene(host: HTMLElement, options: CampusSceneOptions
 
   function onPointerDown(event: PointerEvent) {
     down = { x: event.clientX, y: event.clientY };
-    flying = false;
+    flight.cancel();
   }
 
   function onPointerUp(event: PointerEvent) {
@@ -181,20 +181,22 @@ export function createCampusScene(host: HTMLElement, options: CampusSceneOptions
   renderer.domElement.addEventListener('pointerdown', onPointerDown);
   renderer.domElement.addEventListener('pointerup', onPointerUp);
 
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   let frame = 0;
   let last = performance.now();
 
+  /** Кадр нужен только на движение: полёт камеры, инерция мыши и смена сцены. В покое rAF молчит. */
+  function invalidate() {
+    if (dead || frame !== 0) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
   function tick(time: number) {
+    frame = 0;
     const delta = Math.min((time - last) / 1000, 0.05);
     last = time;
 
-    if (flying) {
-      const factor = reduce.matches ? 1 : 1 - Math.exp(-delta * 3.2);
-      camera.position.lerp(flightPos, factor);
-      controls.target.lerp(flightTarget, factor);
-      if (camera.position.distanceToSquared(flightPos) < 4) flying = false;
-    }
+    const moving = flight.update(delta);
 
     controls.target.set(
       clamp(controls.target.x, -LIMIT, LIMIT),
@@ -203,8 +205,12 @@ export function createCampusScene(host: HTMLElement, options: CampusSceneOptions
     );
     controls.update();
     renderer.render(scene, camera);
-    frame = requestAnimationFrame(tick);
+
+    if (moving) invalidate();
   }
+
+  /* Инерция OrbitControls сама просит следующий кадр: без движения события нет — цикл засыпает. */
+  controls.addEventListener('change', invalidate);
 
   const observer = new ResizeObserver(([entry]) => {
     const width = entry.contentRect.width || 1;
@@ -212,21 +218,20 @@ export function createCampusScene(host: HTMLElement, options: CampusSceneOptions
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    invalidate();
   });
   observer.observe(host);
-  frame = requestAnimationFrame(tick);
+  invalidate();
 
   return {
-    setTheme: (next) => paintTheme(next),
+    setTheme: (next) => { paintTheme(next); invalidate(); },
     setFocus: (id) => focusOn(id),
-    setRoute: (pair) => {
-      route = pair;
-      paintRoute();
-    },
+    setRoute: (pair) => { route = pair; paintRoute(); invalidate(); },
     dispose: () => {
       dead = true;
       cancelAnimationFrame(frame);
       observer.disconnect();
+      controls.removeEventListener('change', invalidate);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       controls.dispose();
