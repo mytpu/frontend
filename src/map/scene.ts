@@ -24,23 +24,41 @@ const OVERVIEW_POS = new THREE.Vector3(900, 1120, 1080);
 const OVERVIEW_TARGET = new THREE.Vector3(0, 20, -20);
 const LIMIT = 900;
 
-const SKY = { light: 0xeef2f0, graphite: 0x0b0b0d } as const;
-const GROUND = { light: 0xf3f5f6, graphite: 0x121214 } as const;
+/* Светлая тема: небо и земля чуть глубже модели, иначе белый кампус сливается с фоном. */
+const SKY = { light: 0xe2e9e6, graphite: 0x0b0b0d } as const;
+const GROUND = { light: 0xe9eeeb, graphite: 0x121214 } as const;
 const ACCENT = { light: 0x0b7a37, graphite: 0x2fcb53 } as const;
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
 /** Сцена кампуса на чистом three.js: камера, свет, клик по зданию и подлёт по выбору. */
 export function createCampusScene(host: HTMLElement, options: CampusSceneOptions): CampusSceneApi {
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  let renderer: THREE.WebGLRenderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+  } catch {
+    /* Без WebGL страница не должна пропадать: остаются список корпусов и понятное сообщение. */
+    options.onError('3D-карта не запустилась: браузер не выдал WebGL. Список корпусов работает.');
+    return {
+      setTheme: () => undefined,
+      setFocus: () => undefined,
+      setRoute: () => undefined,
+      dispose: () => undefined,
+    };
+  }
+
+  /* На телефоне камера ближе, поле зрения шире, буфер дешевле — иначе город выглядит блёклой картинкой. */
+  const narrow = window.innerWidth < 700;
+  const overview = OVERVIEW_POS.clone().multiplyScalar(narrow ? 0.74 : 1);
+
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, narrow ? 1.5 : 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   host.append(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(40, 1, 2, 6000);
-  camera.position.copy(OVERVIEW_POS);
+  const camera = new THREE.PerspectiveCamera(narrow ? 46 : 40, 1, 2, 6000);
+  camera.position.copy(overview);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
@@ -91,11 +109,12 @@ export function createCampusScene(host: HTMLElement, options: CampusSceneOptions
     theme = next;
     const background = new THREE.Color(SKY[next]);
     scene.background = background;
-    scene.fog = new THREE.Fog(background.getHex(), 820, 2900);
+    /* На телефоне туман начинается раньше: дальние корпуса тонут, ближние читаются объёмнее. */
+    scene.fog = new THREE.Fog(background.getHex(), narrow ? 640 : 820, narrow ? 2400 : 2900);
     (ground.material as THREE.MeshStandardMaterial).color.set(GROUND[next]);
     (ring.material as THREE.MeshBasicMaterial).color.set(ACCENT[next]);
-    hemi.intensity = next === 'light' ? 1.15 : 0.5;
-    sun.intensity = next === 'light' ? 2.1 : 0.75;
+    hemi.intensity = next === 'light' ? (narrow ? 1 : 1.15) : 0.5;
+    sun.intensity = next === 'light' ? (narrow ? 2.4 : 2.1) : 0.75;
     if (model) {
       applyTheme(model, next);
       highlight(model, next, selected);
@@ -119,7 +138,7 @@ export function createCampusScene(host: HTMLElement, options: CampusSceneOptions
     if (model) highlight(model, theme, id);
     if (!model || !id) {
       ring.visible = false;
-      flight.move(OVERVIEW_POS, OVERVIEW_TARGET);
+      flight.move(overview, OVERVIEW_TARGET);
       invalidate();
       return;
     }

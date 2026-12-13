@@ -125,9 +125,14 @@ export function CampusMapPage() {
             </aside>
           ) : (
             <p className="map__hint">
-              {room
-                ? `Ауд. ${room} — выберите корпус на карте.`
-                : 'Клик по корпусу — подлёт камеры. Колёсико — масштаб.'}
+              {room ? (
+                `Ауд. ${room} — выберите корпус на карте.`
+              ) : (
+                <>
+                  <span className="map__hint-mouse">Клик по корпусу — подлёт камеры. Колёсико — масштаб.</span>
+                  <span className="map__hint-touch">Касание корпуса — подлёт. Двумя пальцами — масштаб.</span>
+                </>
+              )}
             </p>
           )}
         </div>
