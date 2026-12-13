@@ -7,6 +7,8 @@
 }
 
 .map-dialog__stage {
+  position: relative;
+  overflow: hidden;
   height: min(52vh, 420px);
   border-radius: var(--r-tile);
 }

@@ -25,8 +25,8 @@ export function BoardSettings({ item, meta, open, onGrid, onHide, onClose }: Boa
         </button>
       </header>
 
-      <span className="board__back-label">Ширина</span>
-      <div className="board__back-row" role="group" aria-label="Ширина виджета">
+      <span className="board__back-label board__back-label--width">Ширина</span>
+      <div className="board__back-row board__back-row--width" role="group" aria-label="Ширина виджета">
         {COLS.map((cols) => (
           <button
             key={cols}

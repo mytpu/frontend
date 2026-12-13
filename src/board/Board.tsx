@@ -86,7 +86,7 @@ export function Board({ board }: { board: BoardApi }) {
                 <div className="board__face board__face--front" inert={open}>
                   <div className="board__tools">
                     <button
-                      className="board__handle"
+                      className="board__handle board__handle--grip"
                       type="button"
                       aria-label={`Переместить «${meta.title}»`}
                       onPointerDown={(event) => drag.startDrag(event, item.id)}

@@ -151,3 +151,10 @@
     width: calc(100vw - 16px);
   }
 }
+
+/* На телефоне клавиши Esc и Ctrl K не нажимают — подсказки не показываем. */
+@media (hover: none) {
+  .palette .kbd {
+    display: none;
+  }
+}

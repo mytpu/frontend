@@ -181,6 +181,11 @@
     padding: var(--space-3) var(--space-4);
   }
 
+  /* Нижние вкладки на телефоне: поле ввода поднимаем над ними. */
+  .composer {
+    bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+
   .composer__hint {
     display: none;
   }

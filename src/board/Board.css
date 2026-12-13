@@ -202,6 +202,18 @@
   .board__cell--r2 {
     grid-row: span 1;
   }
+
+  /* В один столбец перетаскивать и тянуть размер некуда: на карточке остаётся только настройка. */
+  .board__handle--grip,
+  .board__sizes,
+  .board__resize {
+    display: none;
+  }
+
+  /* Оборот с настройками не должен схлопываться до высоты лица. */
+  .board__cell[data-flipped] {
+    min-height: 210px;
+  }
 }
 
 @media (hover: none) {
