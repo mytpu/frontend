@@ -121,8 +121,18 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* На телефоне сцена — главное на экране: она занимает больше половины и остаётся крупной. */
+  /* На телефоне сцена помещается над строкой помощника и не перекрывает подсказку. */
   .map__stage {
-    height: min(56vh, 460px);
+    height: min(46vh, 380px);
+  }
+
+  .map__hint {
+    top: var(--space-3);
+    bottom: auto;
+    max-width: calc(100% - var(--space-6));
+  }
+
+  .map__card {
+    max-width: calc(100% - var(--space-6));
   }
 }

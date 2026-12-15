@@ -42,6 +42,10 @@
   flex-wrap: wrap;
 }
 
+.page-head__tools {
+  margin-left: auto;
+}
+
 /* ---------- вход в быстрый поиск ---------- */
 
 .search {

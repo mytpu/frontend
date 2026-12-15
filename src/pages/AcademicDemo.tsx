@@ -15,8 +15,18 @@ const sections: Record<AcademicResource, string> = {
   grades: 'Оценки',
 };
 
-export function AcademicDemo({ initial = 'schedule' }: { initial?: AcademicResource }) {
-  const [{ resource, visit }, setSection] = useState({ resource: initial, visit: 0 });
+export function AcademicDemo({
+  initial = 'schedule',
+  hideSchedule = false,
+}: {
+  initial?: AcademicResource;
+  hideSchedule?: boolean;
+}) {
+  const visibleSections = (Object.keys(sections) as AcademicResource[]).filter(
+    (value) => !(hideSchedule && value === 'schedule'),
+  );
+  const startResource = hideSchedule && initial === 'schedule' ? 'attendance' : initial;
+  const [{ resource, visit }, setSection] = useState({ resource: startResource, visit: 0 });
   const { state, reload } = useAcademic(resource, visit);
   if (state.status === 'absent') return null;
 
@@ -25,7 +35,7 @@ export function AcademicDemo({ initial = 'schedule' }: { initial?: AcademicResou
       ? <Chip tone="demo">Демонстрационные данные</Chip> : undefined}>
     <div className="agenda">
       <div className="segment" role="group" aria-label="Учебные разделы">
-        {(Object.keys(sections) as AcademicResource[]).map((value) =>
+        {visibleSections.map((value) =>
           <button key={value} type="button" className="segment__item" aria-pressed={resource === value}
             onClick={() => setSection((active) => active.resource === value
               ? active

@@ -1,6 +1,7 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
+import { useAcademic } from '@/api/useAcademic';
 import { api } from '@/api/client';
 import type { Pair, ScheduleDay } from '@/api/types';
 import { CampusMapDialog } from '@/map/CampusMapDialog';
@@ -16,6 +17,7 @@ import { ScheduleCalendarEntry } from './ScheduleCalendar';
 import { ScheduleDayList } from './ScheduleDayList';
 import { ScheduleSearch } from './ScheduleSearch';
 import { TpuSearch } from './TpuSearch';
+import { academicToAgenda } from './scheduleAgenda';
 
 import './schedule.css';
 import './schedule-week.css';
@@ -48,8 +50,22 @@ export function SchedulePage() {
 
   const load = useCallback(() => api.agenda(offset), [offset]);
   const agenda = useAsync(load);
+  const academicSchedule = useAcademic('schedule');
 
-  const data = agenda.state.status === 'ready' ? agenda.state.data : null;
+  const academicData =
+    academicSchedule.state.status === 'ready' && academicSchedule.state.data.resource === 'schedule'
+      ? academicSchedule.state.data
+      : null;
+
+  const liveAgenda = useMemo(
+    () => (academicData ? academicToAgenda(academicData.items) : null),
+    [academicData],
+  );
+
+  const isAcademicLoading = academicSchedule.state.status === 'loading';
+  const data = liveAgenda ?? (!isAcademicLoading && agenda.state.status === 'ready' ? agenda.state.data : null);
+  const isLive = academicData?.source === 'tpu';
+  const showWeekControls = liveAgenda === null;
 
   const day =
     data?.days.find((item) => item.iso === selected) ?? data?.days.find((item) => item.isToday) ?? data?.days[0] ?? null;
@@ -60,7 +76,7 @@ export function SchedulePage() {
   }
 
   function openRoom(pair: Pair) {
-    const id = buildingIdOfNumber(pair.building) ?? buildingIdFromRoom(pair.room);
+    const id = (pair.building ? buildingIdOfNumber(pair.building) : null) ?? buildingIdFromRoom(pair.room);
     if (id) setMap({ id, room: pair.room });
   }
 
@@ -91,8 +107,16 @@ export function SchedulePage() {
         </a>
       </PageHeader>
 
-      {agenda.state.status === 'loading' ? <Skeleton lines={6} /> : null}
-      {agenda.state.status === 'error' ? (
+      {academicSchedule.state.status === 'error' ? (
+        <ErrorBlock
+          compact
+          message={academicSchedule.state.message}
+          onRetry={academicSchedule.state.canRetry ? academicSchedule.reload : undefined}
+        />
+      ) : null}
+
+      {isAcademicLoading || (!liveAgenda && agenda.state.status === 'loading') ? <Skeleton lines={6} /> : null}
+      {!isAcademicLoading && !liveAgenda && agenda.state.status === 'error' ? (
         <ErrorBlock message={agenda.state.message} onRetry={agenda.reload} />
       ) : null}
 
@@ -100,33 +124,49 @@ export function SchedulePage() {
         <section className="agenda">
           <div className="agenda__bar">
             <div className="agenda__nav">
-              <button
-                className="agenda__arrow"
-                type="button"
-                aria-label="Предыдущая неделя"
-                onClick={() => setOffset((value) => value - 1)}
-              >
-                <Icon name="arrow" size={16} className="agenda__arrow--back" />
-              </button>
-              <button className="agenda__today" type="button" onClick={goToday}>
-                Сегодня
-              </button>
-              <button
-                className="agenda__arrow"
-                type="button"
-                aria-label="Следующая неделя"
-                onClick={() => setOffset((value) => value + 1)}
-              >
-                <Icon name="arrow" size={16} />
-              </button>
-              <input
-                className="agenda__date"
-                type="date"
-                aria-label="Перейти к неделе"
-                onChange={(event) => jumpTo(event.target.value)}
-              />
-              <span className="agenda__range">{data.weekLabel}</span>
-              <Chip tone="demo">демо</Chip>
+              {showWeekControls ? (
+                <>
+                  <button
+                    className="agenda__arrow"
+                    type="button"
+                    aria-label="Предыдущая неделя"
+                    onClick={() => setOffset((value) => value - 1)}
+                  >
+                    <Icon name="arrow" size={16} className="agenda__arrow--back" />
+                  </button>
+                  <span className="agenda__range">{data.weekLabel}</span>
+                  <button
+                    className="agenda__arrow"
+                    type="button"
+                    aria-label="Следующая неделя"
+                    onClick={() => setOffset((value) => value + 1)}
+                  >
+                    <Icon name="arrow" size={16} />
+                  </button>
+                  <button className="agenda__today" type="button" onClick={goToday}>
+                    Сегодня
+                  </button>
+                  <label className="agenda__date-btn" title="Перейти к неделе">
+                    <Icon name="calendar" size={16} />
+                    <input
+                      className="agenda__date"
+                      type="date"
+                      aria-label="Перейти к неделе"
+                      onChange={(event) => jumpTo(event.target.value)}
+                    />
+                  </label>
+                </>
+              ) : (
+                <>
+                  <span className="agenda__range">Неделя · {data.weekLabel}</span>
+                  {selected !== '' && !day.isToday ? (
+                    <button className="agenda__today" type="button" onClick={goToday}>
+                      Сегодня
+                    </button>
+                  ) : null}
+                </>
+              )}
+              {!isLive ? <Chip tone="demo">демо</Chip> : null}
             </div>
 
             <ScheduleSearch
@@ -186,7 +226,11 @@ export function SchedulePage() {
         </section>
       ) : null}
 
-      <AcademicDemo key={initial} initial={initial} />
+      <AcademicDemo
+        key={`${initial}-${academicData !== null || isAcademicLoading ? 'tabs' : 'all'}`}
+        initial={initial}
+        hideSchedule={academicData !== null || isAcademicLoading}
+      />
       <ScheduleCalendarEntry />
       <TpuSearch />
     </>

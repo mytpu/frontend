@@ -174,7 +174,15 @@ export function AppShell() {
 
           <div className="rail__spacer" />
 
-          <button className="rail__theme" type="button" onClick={toggle}>
+          <button
+            className="rail__theme"
+            type="button"
+            aria-label={mode === 'light' ? 'Включить тёмную тему' : 'Включить светлую тему'}
+            onClick={(event) => {
+              toggle();
+              if (event.detail > 0) event.currentTarget.blur();
+            }}
+          >
             <Icon name={mode === 'light' ? 'moon' : 'sun'} size={18} />
             <span>{mode === 'light' ? 'Графит' : 'Светлая'}</span>
           </button>

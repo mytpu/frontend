@@ -11,7 +11,15 @@ export function academicDayLabel(weekday: string): string | undefined {
 }
 
 interface AcademicRecords {
-  schedule: { dayOfWeek: string; start: string; end: string; subject: string; room: string }[];
+  schedule: {
+    dayOfWeek: string;
+    start: string;
+    end: string;
+    subject: string;
+    room: string;
+    kind?: string;
+    teacher?: string;
+  }[];
   attendance: { date: string; subject: string; status: string }[];
   grades: { subject: string; score: number; maxScore: number }[];
 }
@@ -44,10 +52,16 @@ function validItem(resource: AcademicResource, item: unknown): boolean {
   const row = item as Record<string, unknown>;
   if (typeof row.subject !== 'string' || !row.subject.trim()) return false;
   switch (resource) {
-    case 'schedule':
-      return Object.keys(row).length === 5 && academicWeekdays.some((day) => day === row.dayOfWeek) &&
+    case 'schedule': {
+      const keys = Object.keys(row);
+      const allowed = new Set(['dayOfWeek', 'start', 'end', 'subject', 'room', 'kind', 'teacher']);
+      return keys.length >= 5 && keys.every((key) => allowed.has(key)) &&
+        academicWeekdays.some((day) => day === row.dayOfWeek) &&
         typeof row.start === 'string' && clockTime.test(row.start) && typeof row.end === 'string' &&
-        clockTime.test(row.end) && row.start < row.end && typeof row.room === 'string';
+        clockTime.test(row.end) && row.start < row.end && typeof row.room === 'string' &&
+        (row.kind === undefined || typeof row.kind === 'string') &&
+        (row.teacher === undefined || typeof row.teacher === 'string');
+    }
     case 'attendance': {
       if (Object.keys(row).length !== 3 || typeof row.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(row.date)) {
         return false;

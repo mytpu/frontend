@@ -92,13 +92,13 @@ function ScheduleCalendar({ group, onClose }: { group: string; onClose: () => vo
               onClick={() => select({ view: selection.view, date: previous })}>
               <Icon name="arrow" size={16} className="agenda__arrow--back" />
             </button>
-            <button className="agenda__today" type="button" onClick={() => select({ view: 'day' })}>Сегодня</button>
+            {monday ? <span className="agenda__range">{shortDay.format(new Date(monday))} — {shortDay.format(new Date(isoShift(monday, 6)))}</span> : null}
             <button className="agenda__arrow" type="button" aria-label="Следующая неделя"
               disabled={!next || !calendar || next > calendar.maxDate}
               onClick={() => select({ view: selection.view, date: next })}>
               <Icon name="arrow" size={16} />
             </button>
-            {monday ? <span className="agenda__range">{shortDay.format(new Date(monday))} — {shortDay.format(new Date(isoShift(monday, 6)))}</span> : null}
+            <button className="agenda__today" type="button" onClick={() => select({ view: 'day' })}>Сегодня</button>
           </div>
           <div className="agenda__nav" role="group" aria-label="Режим просмотра">
             <button type="button" className="btn btn--outline" aria-pressed={selection.view === 'day'}

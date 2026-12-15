@@ -98,9 +98,11 @@
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
-.rail__theme:hover {
-  background: var(--chip-bg);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .rail__theme:hover {
+    background: var(--chip-bg);
+    color: var(--ink);
+  }
 }
 
 .rail__spacer {
@@ -198,7 +200,18 @@
   }
 
   .rail__theme {
-    padding: 0 var(--space-2);
+    display: grid;
+    place-items: center;
+    gap: 0;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    flex: none;
+    color: var(--ink);
+  }
+
+  .rail__theme svg {
+    display: block;
   }
 
   .rail__me {
@@ -211,7 +224,7 @@
   }
 
   .shell__main {
-    padding: var(--space-4) var(--space-4) calc(160px + env(safe-area-inset-bottom));
+    padding: var(--space-4) var(--space-4) calc(172px + env(safe-area-inset-bottom));
   }
 
   .tabs {
