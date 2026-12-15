@@ -90,7 +90,7 @@ export function ScheduleSearch({ days, query, onQuery, onPick, onAsk }: Schedule
                   const building = buildingById(
                     (pair.building ? buildingIdOfNumber(pair.building) : null) ?? buildingIdFromRoom(pair.room),
                   );
-                  const place = pair.building ? `корп. ${pair.building}` : building?.title;
+                  const place = building?.title ?? (pair.building ? `корп. ${pair.building}` : undefined);
 
                   return (
                     <li key={`${day.iso}-${pair.id}`}>

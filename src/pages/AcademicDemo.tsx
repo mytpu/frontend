@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { academicDayLabel, type AcademicData, type AcademicResource } from '@/api/academic';
 import { useAcademic } from '@/api/useAcademic';
 import { demoBuildingOfRoom } from '@/board/widgets/roomBuilding';
-import { buildingById, buildingHref, buildingIdFromRoom } from '@/map/buildings';
+import { buildingById, buildingHref, buildingIdFromRoom, buildingIdOfNumber } from '@/map/buildings';
 import { Card, Chip, ErrorBlock } from '@/shared/ui/Card';
 
 import './schedule-switch.css';
@@ -55,7 +55,10 @@ function AcademicRows({ data }: { data: AcademicData }) {
 
   if (data.resource === 'schedule') {
     return <ol className="agenda__list">{data.items.map((lesson, index) => {
-      const buildingId = buildingIdFromRoom(lesson.room) ?? (data.source === 'mock' ? demoBuildingOfRoom(lesson.room) : null);
+      const buildingId =
+        buildingIdOfNumber(lesson.building) ??
+        buildingIdFromRoom(lesson.room) ??
+        (data.source === 'mock' ? demoBuildingOfRoom(lesson.room) : null);
       const building = buildingById(buildingId);
       const mapHref = buildingId
         ? buildingHref(buildingId, lesson.room)
@@ -67,15 +70,17 @@ function AcademicRows({ data }: { data: AcademicData }) {
             <span className="agenda__subject">{lesson.subject}</span>
             <span className="agenda__meta">
               {academicDayLabel(lesson.dayOfWeek)}
+              {lesson.kind ? ` · ${lesson.kind}` : ''}
               {lesson.room ? (
                 <>
                   {' · ауд. '}
                   <Link className="agenda__link" to={mapHref}>
                     {lesson.room}
-                    {building ? ` (${building.title})` : ''}
+                    {building ? ` (${building.title})` : lesson.building ? ` (${lesson.building})` : ''}
                   </Link>
                 </>
               ) : null}
+              {lesson.teacher ? ` · ${lesson.teacher}` : ''}
             </span>
           </span>
         </li>

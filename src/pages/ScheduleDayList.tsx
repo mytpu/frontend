@@ -28,8 +28,7 @@ function pairBuildingId(pair: Pair): string | null {
 }
 
 function buildingLabel(pair: Pair, id: string | null): string | null {
-  if (pair.building) return `корп. ${pair.building}`;
-  return buildingById(id)?.title ?? null;
+  return buildingById(id)?.title ?? (pair.building ? `корп. ${pair.building}` : null);
 }
 
 /** Переход между корпусами: показываем только там, где известны оба разных корпуса. */
@@ -38,8 +37,8 @@ function gapBetween(previous: Pair, next: Pair): Gap | null {
   const toId = pairBuildingId(next);
   if (!fromId || !toId || fromId === toId) return null;
 
-  const from = previous.building ?? buildingById(fromId)?.title;
-  const to = next.building ?? buildingById(toId)?.title;
+  const from = buildingById(fromId)?.title ?? previous.building;
+  const to = buildingById(toId)?.title ?? next.building;
   if (!from || !to) return null;
 
   return {

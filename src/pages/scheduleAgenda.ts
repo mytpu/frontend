@@ -49,6 +49,7 @@ export function academicToAgenda(items: AcademicScheduleItem[], now = new Date()
       end: item.end,
       subject: item.subject,
       room: item.room,
+      ...(item.building?.trim() ? { building: item.building.trim() } : {}),
       ...(item.kind?.trim() ? { kind: item.kind.trim() } : {}),
       ...(item.teacher?.trim() ? { teacher: item.teacher.trim() } : {}),
     });
