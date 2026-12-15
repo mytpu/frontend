@@ -16,6 +16,7 @@ export interface CampusSceneApi {
 
 interface CampusSceneOptions {
   onPick: (id: string | null) => void;
+  onReady?: () => void;
   onError: (message: string) => void;
 }
 
@@ -82,7 +83,7 @@ export function createCampusScene(host: HTMLElement, options: CampusSceneOptions
   const sun = new THREE.DirectionalLight(0xffffff, 2.1);
   sun.position.set(640, 920, 420);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(narrow ? 1024 : 1536, narrow ? 1024 : 1536);
   Object.assign(sun.shadow.camera, { left: -1300, right: 1300, top: 1300, bottom: -1300, near: 100, far: 2800 });
   sun.shadow.bias = -0.0004;
   scene.add(hemi, sun);
@@ -171,8 +172,11 @@ export function createCampusScene(host: HTMLElement, options: CampusSceneOptions
       focusOn(selected);
       paintRoute();
       invalidate();
+      options.onReady?.();
     })
-    .catch((error: Error) => options.onError(error.message));
+    .catch((error: Error) => {
+      if (!dead) options.onError(error.message);
+    });
 
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();

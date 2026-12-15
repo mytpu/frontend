@@ -16,6 +16,7 @@ export function CampusMapScene({ focus, route, onPick }: CampusMapSceneProps) {
   const host = useRef<HTMLDivElement>(null);
   const api = useRef<CampusSceneApi | null>(null);
   const pick = useRef(onPick);
+  const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { mode } = useTheme();
 
@@ -29,6 +30,7 @@ export function CampusMapScene({ focus, route, onPick }: CampusMapSceneProps) {
 
     const scene = createCampusScene(element, {
       onPick: (id) => pick.current(id),
+      onReady: () => setReady(true),
       onError: (message) => setError(message),
     });
     api.current = scene;
@@ -53,6 +55,7 @@ export function CampusMapScene({ focus, route, onPick }: CampusMapSceneProps) {
 
   return (
     <div className="map-scene" ref={host} role="application" aria-label="3D-карта кампуса">
+      {!ready && !error ? <div className="map__loading" aria-live="polite">Загружаем 3D-модель…</div> : null}
       {error ? <p className="map-scene__error">{error}</p> : null}
     </div>
   );
