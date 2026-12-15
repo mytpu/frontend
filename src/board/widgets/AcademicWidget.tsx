@@ -5,6 +5,8 @@ import { useAcademic } from '@/api/useAcademic';
 import { minutesSinceMidnight, useNow } from '@/shared/lib/useNow';
 import { Card, Chip, ErrorBlock, Skeleton } from '@/shared/ui/Card';
 
+import { buildingById, buildingHref, buildingIdFromRoom } from '@/map/buildings';
+
 import { rowsFor, type WidgetCols, type WidgetRows } from '../boardStore';
 import { demoBuildingOfRoom } from './roomBuilding';
 import './widgets.css';
@@ -104,15 +106,16 @@ function Schedule({ data, limit }: { data: ScheduleData; limit: number }) {
   );
 }
 
-/** Номер аудитории открывает 3D-карту; корпус в демо-данных известен, в настоящих — нет. */
+/** Номер аудитории открывает 3D-карту и автоматически фокусируется на корпусе, если он распознан. */
 function RoomLink({ room, demo }: { room: string; demo: boolean }) {
-  const params = new URLSearchParams({ room });
-  const building = demo ? demoBuildingOfRoom(room) : null;
-  if (building) params.set('focus', building);
+  const buildingId = buildingIdFromRoom(room) ?? (demo ? demoBuildingOfRoom(room) : null);
+  const building = buildingById(buildingId);
+  const to = buildingId ? buildingHref(buildingId, room) : `/map?${new URLSearchParams({ room }).toString()}`;
 
   return (
-    <Link className="pair__link" to={`/map?${params.toString()}`} aria-label={`Аудитория ${room} на карте кампуса`}>
+    <Link className="pair__link" to={to} aria-label={`Аудитория ${room} на карте кампуса`}>
       ауд. {room}
+      {building ? ` (${building.title})` : ''}
     </Link>
   );
 }

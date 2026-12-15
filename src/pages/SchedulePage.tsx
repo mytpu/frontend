@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '@/api/client';
 import type { Pair, ScheduleDay } from '@/api/types';
 import { CampusMapDialog } from '@/map/CampusMapDialog';
-import { buildingIdOfNumber } from '@/map/buildings';
+import { buildingIdFromRoom, buildingIdOfNumber } from '@/map/buildings';
 import { minutesSinceMidnight, useNow } from '@/shared/lib/useNow';
 import { useAsync } from '@/shared/lib/useAsync';
 import { Chip, ErrorBlock, Skeleton } from '@/shared/ui/Card';
@@ -60,7 +60,7 @@ export function SchedulePage() {
   }
 
   function openRoom(pair: Pair) {
-    const id = buildingIdOfNumber(pair.building);
+    const id = buildingIdOfNumber(pair.building) ?? buildingIdFromRoom(pair.room);
     if (id) setMap({ id, room: pair.room });
   }
 

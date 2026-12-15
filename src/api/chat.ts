@@ -1,5 +1,4 @@
 import { createSseReader, toChatEvent } from './sse';
-import { SESSION_EXPIRED } from '@/auth/session';
 import type { ChatEvent } from './types';
 
 /* Клиент потока помощника. Браузер обращается к своему origin, ключ шлюза доклеивает сервер
@@ -21,6 +20,7 @@ interface ErrorBody {
 
 function errorFrom(body: ErrorBody, status: number): string {
   if (typeof body.message === 'string' && body.message.trim() !== '') return body.message;
+  if (status === 401) return 'Помощник сейчас недоступен (требуется ключ доступа или настройка сервиса).';
   return `Шлюз ответил ошибкой ${status}`;
 }
 
@@ -47,7 +47,6 @@ export async function streamChat(message: string, options: ChatOptions): Promise
   }
 
   if (!response.ok) {
-    if (response.status === 401) window.dispatchEvent(new Event(SESSION_EXPIRED));
     let text = '';
     try {
       text = await response.text();

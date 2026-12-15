@@ -8,6 +8,10 @@ import type { ThemeMode } from '@/shared/theme/context';
    У зданий два примитива (стена и крыша), поэтому материал клонируется у каждого. */
 
 const ACCENT = { light: 0x0b7a37, graphite: 0x2fcb53 } as const;
+const PALE_TINT = { light: 0x7fd49c, graphite: 0x62cf84 } as const;
+const DARK_TINT = { light: 0x075425, graphite: 0x0a6e32 } as const;
+const PALE_EMISSIVE = { light: 0x8ae0a6, graphite: 0x45b869 } as const;
+const DARK_EMISSIVE = { light: 0x043617, graphite: 0x064d21 } as const;
 
 export interface CampusPart {
   material: THREE.MeshStandardMaterial;
@@ -79,22 +83,23 @@ export function loadCampus(): Promise<CampusModel> {
 
 /** Светлая тема оставляет цвета модели, графит приглушает их и убирает белые крыши. */
 export function applyTheme(model: CampusModel, theme: ThemeMode): void {
-  const scale = theme === 'light' ? 1 : 0.42;
-  for (const building of model.buildings.values()) {
-    for (const part of building.parts) part.material.color.copy(part.base).multiplyScalar(scale);
-  }
   for (const part of model.env) part.material.color.copy(part.base).multiplyScalar(theme === 'light' ? 0.98 : 0.3);
 }
 
+/** Все корпуса кампуса всегда слегка подсвечены бледным оттенком, выбранный — темнее. */
 export function highlight(model: CampusModel, theme: ThemeMode, id: string | null): void {
-  const accent = new THREE.Color(ACCENT[theme]);
-  const none = new THREE.Color(0x000000);
+  const baseScale = theme === 'light' ? 1 : 0.48;
+  const paleTint = new THREE.Color(PALE_TINT[theme]);
+  const darkTint = new THREE.Color(DARK_TINT[theme]);
+  const paleEmissive = new THREE.Color(PALE_EMISSIVE[theme]);
+  const darkEmissive = new THREE.Color(DARK_EMISSIVE[theme]);
 
   for (const [buildingId, building] of model.buildings) {
     const active = buildingId === id;
     for (const part of building.parts) {
-      part.material.emissive.copy(active ? accent : none);
-      part.material.emissiveIntensity = active ? 0.5 : 0;
+      part.material.color.copy(part.base).multiplyScalar(baseScale).lerp(active ? darkTint : paleTint, active ? 0.72 : 0.34);
+      part.material.emissive.copy(active ? darkEmissive : paleEmissive);
+      part.material.emissiveIntensity = active ? 0.22 : 0.14;
     }
   }
 }

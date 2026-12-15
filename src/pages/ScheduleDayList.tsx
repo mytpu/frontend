@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 
 import type { Pair, ScheduleDay } from '@/api/types';
 import { PlaceLinks } from '@/map/PlaceLinks';
-import { buildingIdOfNumber, routeBetween } from '@/map/buildings';
+import { buildingIdFromRoom, buildingIdOfNumber, routeBetween } from '@/map/buildings';
 import { minutesSinceMidnight } from '@/shared/lib/useNow';
 import { Icon } from '@/shared/ui/Icon';
 
@@ -23,11 +23,15 @@ interface Gap {
   route: string | null;
 }
 
+function pairBuildingId(pair: Pair): string | null {
+  return buildingIdOfNumber(pair.building) ?? buildingIdFromRoom(pair.room);
+}
+
 /** Переход между корпусами: показываем только там, где парам действительно нужен переезд. */
 function gapBetween(previous: Pair, next: Pair): Gap | null {
   if (previous.building === next.building) return null;
-  const fromId = buildingIdOfNumber(previous.building);
-  const toId = buildingIdOfNumber(next.building);
+  const fromId = pairBuildingId(previous);
+  const toId = pairBuildingId(next);
   return {
     minutes: minutesSinceMidnight(next.start) - minutesSinceMidnight(previous.end),
     from: previous.building,
@@ -94,7 +98,7 @@ export function ScheduleDayList({ day, running, onOpenRoom, onTeacher }: Schedul
                     </>
                   ) : null}
                 </span>
-                <PlaceLinks id={buildingIdOfNumber(pair.building)} />
+                <PlaceLinks id={pairBuildingId(pair)} />
               </span>
             </li>
           </Fragment>

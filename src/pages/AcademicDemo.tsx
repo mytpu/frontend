@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 
 import { academicDayLabel, type AcademicData, type AcademicResource } from '@/api/academic';
 import { useAcademic } from '@/api/useAcademic';
+import { demoBuildingOfRoom } from '@/board/widgets/roomBuilding';
+import { buildingById, buildingHref, buildingIdFromRoom } from '@/map/buildings';
 import { Card, Chip, ErrorBlock } from '@/shared/ui/Card';
 
 import './schedule-switch.css';
@@ -42,25 +44,33 @@ function AcademicRows({ data }: { data: AcademicData }) {
   if (!data.items.length) return <p className="agenda__empty">Записей пока нет</p>;
 
   if (data.resource === 'schedule') {
-    return <ol className="agenda__list">{data.items.map((lesson, index) =>
-      <li className="agenda__pair" key={`${lesson.dayOfWeek}:${lesson.start}:${index}`}>
-        <span className="agenda__time">{lesson.start} – {lesson.end}</span>
-        <span className="agenda__body">
-          <span className="agenda__subject">{lesson.subject}</span>
-          <span className="agenda__meta">
-            {academicDayLabel(lesson.dayOfWeek)}
-            {lesson.room ? (
-              <>
-                {' · ауд. '}
-                <Link className="agenda__link" to={`/map?room=${encodeURIComponent(lesson.room)}`}>
-                  {lesson.room}
-                </Link>
-              </>
-            ) : null}
+    return <ol className="agenda__list">{data.items.map((lesson, index) => {
+      const buildingId = buildingIdFromRoom(lesson.room) ?? (data.source === 'mock' ? demoBuildingOfRoom(lesson.room) : null);
+      const building = buildingById(buildingId);
+      const mapHref = buildingId
+        ? buildingHref(buildingId, lesson.room)
+        : `/map?room=${encodeURIComponent(lesson.room)}`;
+      return (
+        <li className="agenda__pair" key={`${lesson.dayOfWeek}:${lesson.start}:${index}`}>
+          <span className="agenda__time">{lesson.start} – {lesson.end}</span>
+          <span className="agenda__body">
+            <span className="agenda__subject">{lesson.subject}</span>
+            <span className="agenda__meta">
+              {academicDayLabel(lesson.dayOfWeek)}
+              {lesson.room ? (
+                <>
+                  {' · ауд. '}
+                  <Link className="agenda__link" to={mapHref}>
+                    {lesson.room}
+                    {building ? ` (${building.title})` : ''}
+                  </Link>
+                </>
+              ) : null}
+            </span>
           </span>
-        </span>
-      </li>,
-    )}</ol>;
+        </li>
+      );
+    })}</ol>;
   }
 
   const rows = data.resource === 'grades'
