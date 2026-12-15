@@ -2,15 +2,24 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { calendarUrl } from '../src/api/schedule.ts';
-import { buildingIdFromRoom, floorOf } from '../src/map/buildings.ts';
+import { buildingIdFromRoom, buildingIdOfNumber, floorOf } from '../src/map/buildings.ts';
 import { academicToAgenda } from '../src/pages/scheduleAgenda.ts';
 
 test('учебные пары распределяются по дням недели и сортируются по времени', () => {
   const agenda = academicToAgenda(
     [
-      { dayOfWeek: 'WEDNESDAY', start: '12:40', end: '14:15', subject: 'Физика', room: '201/3' },
-      { dayOfWeek: 'MONDAY', start: '10:25', end: '12:00', subject: 'Математика', room: '210' },
-      { dayOfWeek: 'MONDAY', start: '08:30', end: '10:05', subject: 'Английский', room: '201/3', kind: 'практика' },
+      { dayOfWeek: 'WEDNESDAY', start: '12:40', end: '14:15', subject: 'Физика', room: '201/3', building: '10' },
+      { dayOfWeek: 'MONDAY', start: '10:25', end: '12:00', subject: 'Математика', room: '210', building: 'ГК' },
+      {
+        dayOfWeek: 'MONDAY',
+        start: '08:30',
+        end: '10:05',
+        subject: 'Английский',
+        room: '201/3',
+        building: '10',
+        kind: 'практика',
+        teacher: 'Ануфриева Т. Н.',
+      },
     ],
     new Date(2026, 11, 15, 11, 0),
   );
@@ -23,10 +32,12 @@ test('учебные пары распределяются по дням нед�
     ['Английский', 'Математика'],
   );
   assert.equal(agenda.days[0]?.pairs[0]?.kind, 'практика');
+  assert.equal(agenda.days[0]?.pairs[0]?.teacher, 'Ануфриева Т. Н.');
+  assert.equal(agenda.days[0]?.pairs[0]?.building, '10');
   assert.equal(agenda.days[2]?.pairs[0]?.room, '201/3');
 });
 
-test('по строке аудитории распознаётся корпус 3D-карты и этаж', () => {
+test('по строке аудитории и коду корпуса распознаётся 3D-объект и этаж', () => {
   assert.equal(buildingIdFromRoom('208-10'), 'bldg_10');
   assert.equal(buildingIdFromRoom('104-16а'), 'bldg_16a');
   assert.equal(buildingIdFromRoom('204-ГК'), 'bldg_main');
@@ -34,9 +45,14 @@ test('по строке аудитории распознаётся корпус
   assert.equal(buildingIdFromRoom('спортзал'), 'bldg_sport');
   assert.equal(buildingIdFromRoom('302-НТБ'), 'bldg_ntb');
   assert.equal(buildingIdFromRoom('Общежитие 18а'), 'dorm_18a');
+  assert.equal(buildingIdFromRoom('201/3'), null);
   assert.equal(buildingIdFromRoom('403'), null);
   assert.equal(buildingIdFromRoom('А-2'), null);
   assert.equal(buildingIdFromRoom('Онлайн'), null);
+  assert.equal(buildingIdOfNumber('10'), 'bldg_10');
+  assert.equal(buildingIdOfNumber('к. 10'), 'bldg_10');
+  assert.equal(buildingIdOfNumber('ГК'), 'bldg_main');
+  assert.equal(buildingIdOfNumber('КЦ'), 'bldg_cyber');
   assert.equal(floorOf('208-10'), 2);
   assert.equal(floorOf('403'), 4);
 });

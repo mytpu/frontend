@@ -5,7 +5,7 @@ import { useAcademic } from '@/api/useAcademic';
 import { minutesSinceMidnight, useNow } from '@/shared/lib/useNow';
 import { Card, Chip, ErrorBlock, Skeleton } from '@/shared/ui/Card';
 
-import { buildingById, buildingHref, buildingIdFromRoom } from '@/map/buildings';
+import { buildingById, buildingHref, buildingIdFromRoom, buildingIdOfNumber } from '@/map/buildings';
 
 import { rowsFor, type WidgetCols, type WidgetRows } from '../boardStore';
 import { demoBuildingOfRoom } from './roomBuilding';
@@ -74,7 +74,7 @@ function Schedule({ data, limit }: { data: ScheduleData; limit: number }) {
           <p className="now__subject">{running.subject}</p>
           {running.room ? (
             <p className="now__meta">
-              <RoomLink room={running.room} demo={data.source === 'mock'} />
+              <RoomLink room={running.room} buildingName={running.building} demo={data.source === 'mock'} />
             </p>
           ) : null}
         </div>
@@ -92,7 +92,7 @@ function Schedule({ data, limit }: { data: ScheduleData; limit: number }) {
                   {row.room ? (
                     <>
                       {' · '}
-                      <RoomLink room={row.room} demo={data.source === 'mock'} />
+                      <RoomLink room={row.room} buildingName={row.building} demo={data.source === 'mock'} />
                     </>
                   ) : null}
                 </span>
@@ -107,15 +107,16 @@ function Schedule({ data, limit }: { data: ScheduleData; limit: number }) {
 }
 
 /** Номер аудитории открывает 3D-карту и автоматически фокусируется на корпусе, если он распознан. */
-function RoomLink({ room, demo }: { room: string; demo: boolean }) {
-  const buildingId = buildingIdFromRoom(room) ?? (demo ? demoBuildingOfRoom(room) : null);
+function RoomLink({ room, buildingName, demo }: { room: string; buildingName?: string; demo: boolean }) {
+  const buildingId =
+    buildingIdOfNumber(buildingName) ?? buildingIdFromRoom(room) ?? (demo ? demoBuildingOfRoom(room) : null);
   const building = buildingById(buildingId);
   const to = buildingId ? buildingHref(buildingId, room) : `/map?${new URLSearchParams({ room }).toString()}`;
 
   return (
     <Link className="pair__link" to={to} aria-label={`Аудитория ${room} на карте кампуса`}>
       ауд. {room}
-      {building ? ` (${building.title})` : ''}
+      {building ? ` (${building.title})` : buildingName ? ` (${buildingName})` : ''}
     </Link>
   );
 }

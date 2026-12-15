@@ -120,18 +120,33 @@ export function buildingById(id: string | null | undefined): Building | null {
   return id ? BY_ID.get(id) ?? null : null;
 }
 
-/** Номер корпуса из пары («10») превращается в узел модели («bldg_10»). */
-export function buildingIdOfNumber(number: string): string | null {
-  const id = `bldg_${number.trim().toLowerCase().replace('а', 'a').replace('б', 'b').replace('в', 'v')}`;
+/** Номер или короткое имя корпуса («10», «к. 10», «ГК», «КЦ») → узел модели («bldg_10», «bldg_main», «bldg_cyber»). */
+export function buildingIdOfNumber(number: string | null | undefined): string | null {
+  if (!number) return null;
+  const text = number.trim();
+  if (!text) return null;
+
+  for (const [pattern, id] of NAMED_ROOMS) {
+    if (pattern.test(text) && BY_ID.has(id)) return id;
+  }
+
+  const cleaned = text
+    .replace(/^(?:уч(?:ебн[а-я.]*)?\s*)?(?:корп(?:ус[аеу]?|\.)?|к\.?)\s*№?\s*/i, '')
+    .trim()
+    .toLowerCase()
+    .replace('а', 'a')
+    .replace('б', 'b')
+    .replace('в', 'v');
+  const id = `bldg_${cleaned}`;
   return BY_ID.has(id) ? id : null;
 }
 
 const NAMED_ROOMS: [RegExp, string][] = [
   [/(?:^|[\s,(\-/])(?:гл(?:авн(?:ый|ом|ого))?\.?\s*корп(?:ус[ае]?|\.)?|гл\.?\s*к\.?|гк)(?=$|[\s,)./])/i, 'bldg_main'],
+  [/(?:^|[\s,(\-/])(?:кц|кибер(?:центр[ае]?)?)(?=$|[\s,)./])/i, 'bldg_cyber'],
   [/(?:^|[\s,(\-/])нтб(?=$|[\s,)./])/i, 'bldg_ntb'],
   [/(?:^|[\s,(\-/])мкц(?=$|[\s,)./])/i, 'bldg_mkc'],
   [/(?:^|[\s,(\-/])сби(?=$|[\s,)./])/i, 'bldg_sbi'],
-  [/(?:^|[\s,(\-/])кибер(?:центр[ае]?)?(?=$|[\s,)./])/i, 'bldg_cyber'],
   [/бассейн/i, 'bldg_pool'],
   [/(?:спорт(?:ивн[а-я]*)?\s*(?:корпус|комплекс|зал)|физ(?:культур|ра)|стадион|(?:^|[\s,(\-/])с\s*\/\s*[зк](?=$|[\s,)./]))/i, 'bldg_sport'],
   [/санатори/i, 'bldg_sanatorium'],
@@ -167,7 +182,8 @@ export function buildingIdFromRoom(room: string | null | undefined): string | nu
     }
   }
 
-  const compound = /(?:^|[\s,])\d{2,4}[а-яёa-z]?\s*[-–/]\s*(\d{1,2}[абвabv]?)(?=$|[\s,)])/i.exec(text);
+  /* Дефис в «208-10» отделяет корпус, а дробь в «201/3» — это номер самой аудитории. */
+  const compound = /(?:^|[\s,])\d{2,4}[а-яёa-z]?\s*[-–]\s*(\d{1,2}[абвabv]?)(?=$|[\s,)])/i.exec(text);
   if (compound) {
     const id = buildingIdOfNumber(compound[1]);
     if (id) return id;

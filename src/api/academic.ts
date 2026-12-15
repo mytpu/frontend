@@ -17,6 +17,7 @@ interface AcademicRecords {
     end: string;
     subject: string;
     room: string;
+    building?: string;
     kind?: string;
     teacher?: string;
   }[];
@@ -54,11 +55,12 @@ function validItem(resource: AcademicResource, item: unknown): boolean {
   switch (resource) {
     case 'schedule': {
       const keys = Object.keys(row);
-      const allowed = new Set(['dayOfWeek', 'start', 'end', 'subject', 'room', 'kind', 'teacher']);
+      const allowed = new Set(['dayOfWeek', 'start', 'end', 'subject', 'room', 'building', 'kind', 'teacher']);
       return keys.length >= 5 && keys.every((key) => allowed.has(key)) &&
         academicWeekdays.some((day) => day === row.dayOfWeek) &&
         typeof row.start === 'string' && clockTime.test(row.start) && typeof row.end === 'string' &&
         clockTime.test(row.end) && row.start < row.end && typeof row.room === 'string' &&
+        (row.building === undefined || typeof row.building === 'string') &&
         (row.kind === undefined || typeof row.kind === 'string') &&
         (row.teacher === undefined || typeof row.teacher === 'string');
     }
