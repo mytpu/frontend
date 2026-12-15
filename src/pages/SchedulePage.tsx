@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { useAcademic } from '@/api/useAcademic';
@@ -17,7 +17,8 @@ import { ScheduleCalendarEntry } from './ScheduleCalendar';
 import { ScheduleDayList } from './ScheduleDayList';
 import { ScheduleSearch } from './ScheduleSearch';
 import { TpuSearch } from './TpuSearch';
-import { academicToAgenda } from './scheduleAgenda';
+import { WeekCalendarPopover } from './WeekCalendarPopover';
+import { academicToAgenda, shiftIso } from './scheduleAgenda';
 
 import './schedule.css';
 import './schedule-week.css';
@@ -40,7 +41,9 @@ export function SchedulePage() {
   const [offset, setOffset] = useState(0);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState('');
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [map, setMap] = useState<MapTarget | null>(null);
+  const navRef = useRef<HTMLDivElement>(null);
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const now = useNow();
@@ -58,18 +61,29 @@ export function SchedulePage() {
       : null;
 
   const liveAgenda = useMemo(
-    () => (academicData ? academicToAgenda(academicData.items) : null),
-    [academicData],
+    () => (academicData ? academicToAgenda(academicData.items, offset) : null),
+    [academicData, offset],
   );
 
   const isAcademicLoading = academicSchedule.state.status === 'loading';
   const data = liveAgenda ?? (!isAcademicLoading && agenda.state.status === 'ready' ? agenda.state.data : null);
   const isLive = academicData?.source === 'tpu';
-  const showWeekControls = liveAgenda === null;
 
   const day =
     data?.days.find((item) => item.iso === selected) ?? data?.days.find((item) => item.isToday) ?? data?.days[0] ?? null;
   const running = day ? runningPair(day, minutesSinceMidnight(now)) : null;
+  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+  useEffect(() => {
+    if (!calendarOpen) return;
+    function onPointerDown(event: PointerEvent) {
+      if (navRef.current && !navRef.current.contains(event.target as Node)) {
+        setCalendarOpen(false);
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [calendarOpen]);
 
   function ask(text: string) {
     navigate(`/assistant?q=${encodeURIComponent(text)}`);
@@ -78,6 +92,13 @@ export function SchedulePage() {
   function openRoom(pair: Pair) {
     const id = (pair.building ? buildingIdOfNumber(pair.building) : null) ?? buildingIdFromRoom(pair.room);
     if (id) setMap({ id, room: pair.room });
+  }
+
+  function shiftWeek(delta: number) {
+    const nextOffset = offset + delta;
+    setOffset(nextOffset);
+    setSelected(nextOffset === 0 ? '' : shiftIso(day?.iso ?? todayIso, delta * 7));
+    setCalendarOpen(false);
   }
 
   function jumpTo(iso: string) {
@@ -89,13 +110,15 @@ export function SchedulePage() {
       date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
       return date;
     };
-    setOffset(Math.round((monday(target).getTime() - monday(new Date()).getTime()) / (7 * 86400000)));
-    setSelected(iso);
+    const nextOffset = Math.round((monday(target).getTime() - monday(new Date()).getTime()) / (7 * 86400000));
+    setOffset(nextOffset);
+    setSelected(nextOffset === 0 && iso === todayIso ? '' : iso);
   }
 
   function goToday() {
     setOffset(0);
     setSelected('');
+    setCalendarOpen(false);
   }
 
   return (
@@ -123,50 +146,53 @@ export function SchedulePage() {
       {data && day ? (
         <section className="agenda">
           <div className="agenda__bar">
-            <div className="agenda__nav">
-              {showWeekControls ? (
-                <>
-                  <button
-                    className="agenda__arrow"
-                    type="button"
-                    aria-label="Предыдущая неделя"
-                    onClick={() => setOffset((value) => value - 1)}
-                  >
-                    <Icon name="arrow" size={16} className="agenda__arrow--back" />
-                  </button>
-                  <span className="agenda__range">{data.weekLabel}</span>
-                  <button
-                    className="agenda__arrow"
-                    type="button"
-                    aria-label="Следующая неделя"
-                    onClick={() => setOffset((value) => value + 1)}
-                  >
-                    <Icon name="arrow" size={16} />
-                  </button>
-                  <button className="agenda__today" type="button" onClick={goToday}>
-                    Сегодня
-                  </button>
-                  <label className="agenda__date-btn" title="Перейти к неделе">
-                    <Icon name="calendar" size={16} />
-                    <input
-                      className="agenda__date"
-                      type="date"
-                      aria-label="Перейти к неделе"
-                      onChange={(event) => jumpTo(event.target.value)}
-                    />
-                  </label>
-                </>
-              ) : (
-                <>
-                  <span className="agenda__range">Неделя · {data.weekLabel}</span>
-                  {selected !== '' && !day.isToday ? (
-                    <button className="agenda__today" type="button" onClick={goToday}>
-                      Сегодня
-                    </button>
-                  ) : null}
-                </>
-              )}
+            <div className="agenda__nav" ref={navRef}>
+              <div className="agenda__stepper">
+                <button
+                  className="agenda__step"
+                  type="button"
+                  aria-label="Предыдущая неделя"
+                  onClick={() => shiftWeek(-1)}
+                >
+                  <Icon name="arrow" size={15} className="agenda__arrow--back" />
+                </button>
+                <button
+                  className="agenda__week-btn"
+                  type="button"
+                  aria-expanded={calendarOpen}
+                  aria-label={`Выбрать дату и неделю (${data.weekLabel})`}
+                  onClick={() => setCalendarOpen((open) => !open)}
+                >
+                  <Icon name="calendar" size={15} />
+                  <span>{data.weekLabel}</span>
+                </button>
+                <button
+                  className="agenda__step"
+                  type="button"
+                  aria-label="Следующая неделя"
+                  onClick={() => shiftWeek(1)}
+                >
+                  <Icon name="arrow" size={15} />
+                </button>
+              </div>
+
+              {offset !== 0 || !day.isToday ? (
+                <button className="agenda__today" type="button" onClick={goToday}>
+                  Сегодня
+                </button>
+              ) : null}
+
               {!isLive ? <Chip tone="demo">демо</Chip> : null}
+
+              {calendarOpen ? (
+                <WeekCalendarPopover
+                  selectedIso={day.iso}
+                  todayIso={todayIso}
+                  onPick={jumpTo}
+                  onToday={goToday}
+                  onClose={() => setCalendarOpen(false)}
+                />
+              ) : null}
             </div>
 
             <ScheduleSearch
@@ -212,6 +238,7 @@ export function SchedulePage() {
                 {day.weekday}, {day.dateLabel}
               </h2>
               {running ? <Chip tone="ok">идёт</Chip> : null}
+              {isLive && offset !== 0 ? <span className="agenda__repeat-note">по сетке текущей недели</span> : null}
             </header>
 
             <ScheduleDayList
