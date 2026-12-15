@@ -58,7 +58,7 @@
 @media (max-width: 900px) {
   .ask {
     left: 50%;
-    bottom: calc(64px + env(safe-area-inset-bottom));
+    bottom: calc(74px + env(safe-area-inset-bottom));
     width: calc(100vw - 24px);
     padding-left: var(--space-3);
   }

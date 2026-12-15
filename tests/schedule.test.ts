@@ -3,6 +3,28 @@ import { test } from 'node:test';
 
 import { calendarUrl } from '../src/api/schedule.ts';
 import { buildingIdFromRoom, floorOf } from '../src/map/buildings.ts';
+import { academicToAgenda } from '../src/pages/scheduleAgenda.ts';
+
+test('учебные пары распределяются по дням недели и сортируются по времени', () => {
+  const agenda = academicToAgenda(
+    [
+      { dayOfWeek: 'WEDNESDAY', start: '12:40', end: '14:15', subject: 'Физика', room: '201/3' },
+      { dayOfWeek: 'MONDAY', start: '10:25', end: '12:00', subject: 'Математика', room: '210' },
+      { dayOfWeek: 'MONDAY', start: '08:30', end: '10:05', subject: 'Английский', room: '201/3', kind: 'практика' },
+    ],
+    new Date(2026, 11, 15, 11, 0),
+  );
+
+  assert.equal(agenda.weekLabel, '14–20 декабря');
+  assert.equal(agenda.days.length, 7);
+  assert.equal(agenda.days[1]?.isToday, true);
+  assert.deepEqual(
+    agenda.days[0]?.pairs.map((pair) => pair.subject),
+    ['Английский', 'Математика'],
+  );
+  assert.equal(agenda.days[0]?.pairs[0]?.kind, 'практика');
+  assert.equal(agenda.days[2]?.pairs[0]?.room, '201/3');
+});
 
 test('по строке аудитории распознаётся корпус 3D-карты и этаж', () => {
   assert.equal(buildingIdFromRoom('208-10'), 'bldg_10');

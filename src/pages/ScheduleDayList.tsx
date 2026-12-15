@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 
 import type { Pair, ScheduleDay } from '@/api/types';
 import { PlaceLinks } from '@/map/PlaceLinks';
-import { buildingIdFromRoom, buildingIdOfNumber, routeBetween } from '@/map/buildings';
+import { buildingById, buildingIdFromRoom, buildingIdOfNumber, routeBetween } from '@/map/buildings';
 import { minutesSinceMidnight } from '@/shared/lib/useNow';
 import { Icon } from '@/shared/ui/Icon';
 
@@ -19,23 +19,33 @@ interface Gap {
   minutes: number;
   from: string;
   to: string;
-  toId: string | null;
+  toId: string;
   route: string | null;
 }
 
 function pairBuildingId(pair: Pair): string | null {
-  return buildingIdOfNumber(pair.building) ?? buildingIdFromRoom(pair.room);
+  return (pair.building ? buildingIdOfNumber(pair.building) : null) ?? buildingIdFromRoom(pair.room);
 }
 
-/** Переход между корпусами: показываем только там, где парам действительно нужен переезд. */
+function buildingLabel(pair: Pair, id: string | null): string | null {
+  if (pair.building) return `корп. ${pair.building}`;
+  return buildingById(id)?.title ?? null;
+}
+
+/** Переход между корпусами: показываем только там, где известны оба разных корпуса. */
 function gapBetween(previous: Pair, next: Pair): Gap | null {
-  if (previous.building === next.building) return null;
   const fromId = pairBuildingId(previous);
   const toId = pairBuildingId(next);
+  if (!fromId || !toId || fromId === toId) return null;
+
+  const from = previous.building ?? buildingById(fromId)?.title;
+  const to = next.building ?? buildingById(toId)?.title;
+  if (!from || !to) return null;
+
   return {
     minutes: minutesSinceMidnight(next.start) - minutesSinceMidnight(previous.end),
-    from: previous.building,
-    to: next.building,
+    from,
+    to,
     toId,
     route: routeBetween(fromId, toId),
   };
@@ -49,21 +59,22 @@ export function ScheduleDayList({ day, running, onOpenRoom, onTeacher }: Schedul
     <ol className="agenda__list">
       {day.pairs.map((pair, index) => {
         const gap = index > 0 ? gapBetween(day.pairs[index - 1], pair) : null;
+        const buildingId = pairBuildingId(pair);
+        const place = buildingLabel(pair, buildingId);
+        const roomLabel = pair.room ? `ауд. ${pair.room}${place ? `, ${place}` : ''}` : place;
 
         return (
           <Fragment key={pair.id}>
             {gap ? (
               <li className="agenda__gap">
                 <span>
-                  перемена {gap.minutes} мин · корп. {gap.from} → {gap.to}
+                  перемена {gap.minutes} мин · {gap.from} → {gap.to}
                 </span>
                 <span className="agenda__gap-actions">
-                  {gap.toId ? (
-                    <button className="agenda__gap-go" type="button" onClick={() => onOpenRoom(pair)}>
-                      На карте
-                      <Icon name="arrow" size={13} />
-                    </button>
-                  ) : null}
+                  <button className="agenda__gap-go" type="button" onClick={() => onOpenRoom(pair)}>
+                    На карте
+                    <Icon name="arrow" size={13} />
+                  </button>
                   {gap.route ? (
                     <a className="agenda__gap-route" href={gap.route} target="_blank" rel="noreferrer">
                       Маршрут
@@ -84,21 +95,30 @@ export function ScheduleDayList({ day, running, onOpenRoom, onTeacher }: Schedul
               </span>
               <span className="agenda__body">
                 <span className="agenda__subject">{pair.subject}</span>
-                <span className="agenda__meta">
-                  {pair.kind} ·{' '}
-                  <button className="agenda__link" type="button" onClick={() => onOpenRoom(pair)}>
-                    ауд. {pair.room}, корп. {pair.building}
-                  </button>
-                  {pair.teacher ? (
-                    <>
-                      {' · '}
-                      <button className="agenda__link" type="button" onClick={() => onTeacher(pair.teacher ?? '')}>
-                        {pair.teacher}
-                      </button>
-                    </>
-                  ) : null}
-                </span>
-                <PlaceLinks id={pairBuildingId(pair)} />
+                {pair.kind || roomLabel || pair.teacher ? (
+                  <span className="agenda__meta">
+                    {pair.kind ?? ''}
+                    {pair.kind && roomLabel ? ' · ' : ''}
+                    {roomLabel ? (
+                      buildingId ? (
+                        <button className="agenda__link" type="button" onClick={() => onOpenRoom(pair)}>
+                          {roomLabel}
+                        </button>
+                      ) : (
+                        <span>{roomLabel}</span>
+                      )
+                    ) : null}
+                    {pair.teacher ? (
+                      <>
+                        {pair.kind || roomLabel ? ' · ' : ''}
+                        <button className="agenda__link" type="button" onClick={() => onTeacher(pair.teacher ?? '')}>
+                          {pair.teacher}
+                        </button>
+                      </>
+                    ) : null}
+                  </span>
+                ) : null}
+                <PlaceLinks id={buildingId} />
               </span>
             </li>
           </Fragment>

@@ -10,9 +10,9 @@ export interface Pair {
   start: string;
   end: string;
   subject: string;
-  kind: PairKind;
+  kind?: PairKind | string;
   room: string;
-  building: string;
+  building?: string;
   teacher?: string;
 }
 

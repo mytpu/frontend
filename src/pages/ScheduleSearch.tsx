@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import type { Pair, ScheduleDay } from '@/api/types';
-import { buildingById, buildingIdOfNumber } from '@/map/buildings';
+import { buildingById, buildingIdFromRoom, buildingIdOfNumber } from '@/map/buildings';
 import { Icon } from '@/shared/ui/Icon';
 
 import './schedule-search.css';
@@ -24,7 +24,7 @@ function matchesOf(days: ScheduleDay[], query: string): { day: ScheduleDay; pair
   const found: { day: ScheduleDay; pair: Pair }[] = [];
   for (const day of days) {
     for (const pair of day.pairs) {
-      const haystack = `${pair.subject} ${pair.room} ${pair.building} ${pair.teacher ?? ''}`.toLowerCase();
+      const haystack = `${pair.subject} ${pair.room} ${pair.building ?? ''} ${pair.teacher ?? ''}`.toLowerCase();
       if (haystack.includes(needle)) found.push({ day, pair });
     }
   }
@@ -87,7 +87,10 @@ export function ScheduleSearch({ days, query, onQuery, onPick, onAsk }: Schedule
             matches.length > 0 ? (
               <ul className="find__list">
                 {matches.map(({ day, pair }) => {
-                  const address = buildingById(buildingIdOfNumber(pair.building))?.address;
+                  const building = buildingById(
+                    (pair.building ? buildingIdOfNumber(pair.building) : null) ?? buildingIdFromRoom(pair.room),
+                  );
+                  const place = pair.building ? `корп. ${pair.building}` : building?.title;
 
                   return (
                     <li key={`${day.iso}-${pair.id}`}>
@@ -97,9 +100,14 @@ export function ScheduleSearch({ days, query, onQuery, onPick, onAsk }: Schedule
                         </span>
                         <span className="find__what">{pair.subject}</span>
                         <span className="find__where">
-                          {pair.kind} · ауд. {pair.room}, корп. {pair.building}
-                          {address ? ` · ${address}` : ''}
-                          {pair.teacher ? ` · ${pair.teacher}` : ''}
+                          {[
+                            pair.kind,
+                            pair.room ? `ауд. ${pair.room}${place ? `, ${place}` : ''}` : place,
+                            building?.address,
+                            pair.teacher,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
                         </span>
                       </button>
                     </li>
