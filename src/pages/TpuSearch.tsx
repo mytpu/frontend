@@ -31,9 +31,7 @@ export function TpuSearch() {
     } catch (error) {
       if (controller.signal.aborted) return;
       if (error instanceof ScheduleSearchError && error.status === 401) {
-        setState({ status: 'idle' });
         window.dispatchEvent(new Event(SESSION_EXPIRED));
-        return;
       }
       setState({
         status: 'error',

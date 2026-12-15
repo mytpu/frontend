@@ -8,6 +8,10 @@ import type { ThemeMode } from '@/shared/theme/context';
    У зданий два примитива (стена и крыша), поэтому материал клонируется у каждого. */
 
 const ACCENT = { light: 0x0b7a37, graphite: 0x2fcb53 } as const;
+const PALE_TINT = { light: 0x7fd49c, graphite: 0x62cf84 } as const;
+const DARK_TINT = { light: 0x075425, graphite: 0x0a6e32 } as const;
+const PALE_EMISSIVE = { light: 0x8ae0a6, graphite: 0x45b869 } as const;
+const DARK_EMISSIVE = { light: 0x043617, graphite: 0x064d21 } as const;
 
 export interface CampusPart {
   material: THREE.MeshStandardMaterial;
@@ -33,68 +37,94 @@ function modelPart(node: THREE.Mesh): CampusPart {
   return { material, base: material.color.clone() };
 }
 
-export function loadCampus(): Promise<CampusModel> {
-  return new Promise((resolve, reject) => {
+let rawCampus: Promise<THREE.Group> | null = null;
+
+function loadRawCampus(): Promise<THREE.Group> {
+  if (rawCampus) return rawCampus;
+
+  rawCampus = new Promise<THREE.Group>((resolve, reject) => {
     const draco = new DRACOLoader().setDecoderPath('/draco/');
+    draco.setDecoderConfig({ type: 'wasm' });
+    draco.preload();
     const loader = new GLTFLoader().setDRACOLoader(draco);
 
     loader.load(
       '/models/campus.glb',
       (gltf) => {
         draco.dispose();
-
-        const buildings = new Map<string, CampusBuilding>();
-        const env: CampusPart[] = [];
-
-        for (const child of gltf.scene.children) {
-          const interactive = child.name.startsWith('bldg_') || child.name.startsWith('dorm_');
-          const box = new THREE.Box3().setFromObject(child);
-          const parts: CampusPart[] = [];
-
-          child.traverse((node) => {
-            if (!(node instanceof THREE.Mesh)) return;
-            node.castShadow = interactive;
-            node.receiveShadow = true;
-            if (interactive) node.userData.building = child.name;
-            (interactive ? parts : env).push(modelPart(node));
-          });
-
-          if (interactive) {
-            buildings.set(child.name, {
-              root: child,
-              parts,
-              center: box.getCenter(new THREE.Vector3()),
-              size: box.getSize(new THREE.Vector3()),
-            });
-          }
-        }
-
-        resolve({ group: gltf.scene, buildings, env });
+        resolve(gltf.scene);
       },
       undefined,
-      () => reject(new Error('Модель кампуса не загрузилась')),
+      () => {
+        draco.dispose();
+        rawCampus = null;
+        reject(new Error('Модель кампуса не загрузилась'));
+      },
     );
   });
+
+  return rawCampus;
+}
+
+/** Фоновый прогрев 3D-модели и декодера Draco до перехода на экран карты. */
+export function preloadCampus(): Promise<void> {
+  return loadRawCampus().then(() => undefined, () => undefined);
+}
+
+function buildCampusModel(template: THREE.Group): CampusModel {
+  const group = template.clone(true);
+  const buildings = new Map<string, CampusBuilding>();
+  const env: CampusPart[] = [];
+
+  for (const child of group.children) {
+    const interactive = child.name.startsWith('bldg_') || child.name.startsWith('dorm_');
+    const box = new THREE.Box3().setFromObject(child);
+    const parts: CampusPart[] = [];
+
+    child.traverse((node) => {
+      if (!(node instanceof THREE.Mesh)) return;
+      node.castShadow = interactive;
+      node.receiveShadow = true;
+      if (interactive) node.userData.building = child.name;
+      (interactive ? parts : env).push(modelPart(node));
+    });
+
+    if (interactive) {
+      buildings.set(child.name, {
+        root: child,
+        parts,
+        center: box.getCenter(new THREE.Vector3()),
+        size: box.getSize(new THREE.Vector3()),
+      });
+    }
+  }
+
+  return { group, buildings, env };
+}
+
+export function loadCampus(): Promise<CampusModel> {
+  return loadRawCampus().then(buildCampusModel);
 }
 
 /** Светлая тема оставляет цвета модели, графит приглушает их и убирает белые крыши. */
 export function applyTheme(model: CampusModel, theme: ThemeMode): void {
-  const scale = theme === 'light' ? 1 : 0.42;
-  for (const building of model.buildings.values()) {
-    for (const part of building.parts) part.material.color.copy(part.base).multiplyScalar(scale);
-  }
   for (const part of model.env) part.material.color.copy(part.base).multiplyScalar(theme === 'light' ? 0.98 : 0.3);
 }
 
+/** Все корпуса кампуса всегда слегка подсвечены бледным оттенком, выбранный — темнее. */
 export function highlight(model: CampusModel, theme: ThemeMode, id: string | null): void {
-  const accent = new THREE.Color(ACCENT[theme]);
-  const none = new THREE.Color(0x000000);
+  const baseScale = theme === 'light' ? 1 : 0.48;
+  const paleTint = new THREE.Color(PALE_TINT[theme]);
+  const darkTint = new THREE.Color(DARK_TINT[theme]);
+  const paleEmissive = new THREE.Color(PALE_EMISSIVE[theme]);
+  const darkEmissive = new THREE.Color(DARK_EMISSIVE[theme]);
 
   for (const [buildingId, building] of model.buildings) {
     const active = buildingId === id;
     for (const part of building.parts) {
-      part.material.emissive.copy(active ? accent : none);
-      part.material.emissiveIntensity = active ? 0.5 : 0;
+      part.material.color.copy(part.base).multiplyScalar(baseScale).lerp(active ? darkTint : paleTint, active ? 0.72 : 0.34);
+      part.material.emissive.copy(active ? darkEmissive : paleEmissive);
+      part.material.emissiveIntensity = active ? 0.22 : 0.14;
     }
   }
 }
@@ -117,9 +147,9 @@ export function routeLine(model: CampusModel, theme: ThemeMode, from: string | n
 }
 
 export function disposeModel(model: CampusModel): void {
+  /* Геометрии принадлежат общему кэшу loadRawCampus(), поэтому освобождаем только клонированные материалы. */
   model.group.traverse((node) => {
     if (!(node instanceof THREE.Mesh)) return;
-    node.geometry.dispose();
     const material = node.material as THREE.Material | THREE.Material[];
     if (Array.isArray(material)) material.forEach((item) => item.dispose());
     else material.dispose();

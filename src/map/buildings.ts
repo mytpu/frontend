@@ -126,9 +126,65 @@ export function buildingIdOfNumber(number: string): string | null {
   return BY_ID.has(id) ? id : null;
 }
 
-/** «403» → 4-й этаж. Буквенные аудитории этажа не называют. */
+const NAMED_ROOMS: [RegExp, string][] = [
+  [/(?:^|[\s,(\-/])(?:гл(?:авн(?:ый|ом|ого))?\.?\s*корп(?:ус[ае]?|\.)?|гл\.?\s*к\.?|гк)(?=$|[\s,)./])/i, 'bldg_main'],
+  [/(?:^|[\s,(\-/])нтб(?=$|[\s,)./])/i, 'bldg_ntb'],
+  [/(?:^|[\s,(\-/])мкц(?=$|[\s,)./])/i, 'bldg_mkc'],
+  [/(?:^|[\s,(\-/])сби(?=$|[\s,)./])/i, 'bldg_sbi'],
+  [/(?:^|[\s,(\-/])кибер(?:центр[ае]?)?(?=$|[\s,)./])/i, 'bldg_cyber'],
+  [/бассейн/i, 'bldg_pool'],
+  [/(?:спорт(?:ивн[а-я]*)?\s*(?:корпус|комплекс|зал)|физ(?:культур|ра)|стадион|(?:^|[\s,(\-/])с\s*\/\s*[зк](?=$|[\s,)./]))/i, 'bldg_sport'],
+  [/санатори/i, 'bldg_sanatorium'],
+  [/научн[а-я.]*\s*парк/i, 'bldg_science_park'],
+  [/водн[а-я.]*\s*институт/i, 'bldg_water_inst'],
+];
+
+/** Пытается определить корпус 3D-карты по строке аудитории («208-10», «104 (19 корп.)», «спортзал»). */
+export function buildingIdFromRoom(room: string | null | undefined): string | null {
+  if (!room) return null;
+  const text = room.trim();
+  if (!text || /онлайн|дистант/i.test(text)) return null;
+
+  for (const [pattern, id] of NAMED_ROOMS) {
+    if (pattern.test(text) && BY_ID.has(id)) return id;
+  }
+
+  const dormMatch = /(?:общежити[еяю]|общ\.?)\s*№?\s*(\d+[абвabv]?)/i.exec(text);
+  if (dormMatch) {
+    const dormId = `dorm_${dormMatch[1].toLowerCase().replace('а', 'a').replace('б', 'b').replace('в', 'v')}`;
+    if (BY_ID.has(dormId)) return dormId;
+  }
+
+  const explicit =
+    /(?:(?:уч(?:ебн[а-я.]*)?\s*)?корп(?:ус[аеу]?|\.)?\s*№?\s*(\d+[абвabv]?)|(\d+[абвabv]?)\s*(?:уч(?:ебн[а-я.]*)?\s*)?корп(?:ус[аеу]?|\.)?|\bк\.?\s*(\d+[абвabv]?))/i.exec(
+      text,
+    );
+  if (explicit) {
+    const num = explicit[1] ?? explicit[2] ?? explicit[3];
+    if (num) {
+      const id = buildingIdOfNumber(num);
+      if (id) return id;
+    }
+  }
+
+  const compound = /(?:^|[\s,])\d{2,4}[а-яёa-z]?\s*[-–/]\s*(\d{1,2}[абвabv]?)(?=$|[\s,)])/i.exec(text);
+  if (compound) {
+    const id = buildingIdOfNumber(compound[1]);
+    if (id) return id;
+  }
+
+  const paren = /\((\d{1,2}[абвabv]?)\)/.exec(text);
+  if (paren) {
+    const id = buildingIdOfNumber(paren[1]);
+    if (id) return id;
+  }
+
+  return null;
+}
+
+/** «403» или «403-10» → 4-й этаж. Буквенные аудитории этажа не называют. */
 export function floorOf(room: string): number | null {
-  const match = /^(\d)\d{2,3}$/.exec(room.trim());
+  const match = /^(\d)\d{2,3}(?=$|[\s\-/(,])/.exec(room.trim());
   if (!match) return null;
   const floor = Number(match[1]);
   return floor > 0 ? floor : null;

@@ -69,6 +69,17 @@ export default defineConfig(({ command, mode }) => {
       protectAssistant(identity, origin, Boolean(scheduleTarget)),
     ],
     customLogger: logger,
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              { name: 'three', test: /[\\/]node_modules[\\/]three[\\/]/ },
+            ],
+          },
+        },
+      },
+    },
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),

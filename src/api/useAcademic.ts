@@ -10,6 +10,8 @@ type State = { status: 'loading' | 'absent' } | { status: 'ready'; data: Academi
 function failure(error: unknown): State {
   const status = error instanceof AcademicError ? error.status : undefined;
   switch (status) {
+    case 401:
+      return { status: 'error', canRetry: true, message: 'Сервис не принял сессию. Попробуйте обновить.' };
     case 403:
       return { status: 'error', canRetry: false, message: 'У этой учётной записи нет доступа к учебным данным.' };
     case 429:
@@ -39,9 +41,8 @@ export function useAcademic(resource: AcademicResource, visit = 0) {
       if (request.signal.aborted) return;
       if (error instanceof AcademicError && error.status === 401) {
         window.dispatchEvent(new Event(SESSION_EXPIRED));
-      } else {
-        save(failure(error));
       }
+      save(failure(error));
     });
     return () => request.abort();
   }, [id, resource, visit, attempt]);

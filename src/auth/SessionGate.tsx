@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 
 import { useAsync } from '@/shared/lib/useAsync';
 import { Logo } from '@/shared/ui/Logo';
@@ -10,19 +10,39 @@ import './signin.css';
 export function SessionGate({ children }: { children: ReactNode }) {
   const { state, reload } = useAsync(loadViewer);
   const failedLogin = new URLSearchParams(window.location.search).has('login_error');
+  const authenticated = state.status === 'ready' && state.data !== null;
+  const checking = useRef(false);
+
+  /** Не сбрасывает экран при ложном 401 от дочернего сервиса: проверяет сессию в фоне. */
+  const verifySession = useCallback(() => {
+    if (!authenticated) {
+      reload();
+      return;
+    }
+    if (checking.current) return;
+    checking.current = true;
+    void loadViewer()
+      .then((viewer) => {
+        if (!viewer) reload();
+      })
+      .catch(() => {})
+      .finally(() => {
+        checking.current = false;
+      });
+  }, [authenticated, reload]);
 
   useEffect(() => {
-    const recheckRestoredPage = (event: PageTransitionEvent) => { if (event.persisted) reload(); };
+    const recheckRestoredPage = (event: PageTransitionEvent) => { if (event.persisted) verifySession(); };
     const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(SESSION_CHANNEL);
-    if (channel) channel.onmessage = ({ data }) => { if (data === SESSION_EXPIRED) reload(); };
-    window.addEventListener(SESSION_EXPIRED, reload);
+    if (channel) channel.onmessage = ({ data }) => { if (data === SESSION_EXPIRED) verifySession(); };
+    window.addEventListener(SESSION_EXPIRED, verifySession);
     window.addEventListener('pageshow', recheckRestoredPage);
     return () => {
       channel?.close();
-      window.removeEventListener(SESSION_EXPIRED, reload);
+      window.removeEventListener(SESSION_EXPIRED, verifySession);
       window.removeEventListener('pageshow', recheckRestoredPage);
     };
-  }, [reload]);
+  }, [verifySession]);
 
   if (state.status === 'ready' && state.data) {
     return <ViewerContext.Provider value={state.data}>{children}</ViewerContext.Provider>;

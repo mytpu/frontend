@@ -1,15 +1,11 @@
-import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-import { api } from '@/api/client';
-import type { Pair } from '@/api/types';
-import { minutesSinceMidnight } from '@/shared/lib/useNow';
-import { useAsync } from '@/shared/lib/useAsync';
 import { Icon } from '@/shared/ui/Icon';
 import { PageHeader } from '@/shared/ui/PageHeader';
 
-import { BUILDINGS, KIND_LABEL, buildingById, buildingIdOfNumber, floorOf, routeBetween } from './buildings';
+import { BUILDINGS, KIND_LABEL, buildingById, buildingIdFromRoom, floorOf } from './buildings';
 import type { Building, BuildingKind } from './buildings';
 import { PlaceLinks } from './PlaceLinks';
 
@@ -27,40 +23,14 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'infra', label: 'Спорт и инфраструктура' },
 ];
 
-interface Hop {
-  from: Pair;
-  to: Pair;
-  fromId: string;
-  toId: string;
-  minutes: number;
-}
-
-/** Первый переход между корпусами в сегодняшних парах — его и рисуем дугой. */
-function todayHop(pairs: Pair[]): Hop | null {
-  for (let index = 0; index < pairs.length - 1; index += 1) {
-    const from = pairs[index];
-    const to = pairs[index + 1];
-    const fromId = buildingIdOfNumber(from.building);
-    const toId = buildingIdOfNumber(to.building);
-    if (!fromId || !toId || fromId === toId) continue;
-    return { from, to, fromId, toId, minutes: minutesSinceMidnight(to.start) - minutesSinceMidnight(from.end) };
-  }
-  return null;
-}
-
 export function CampusMapPage() {
   const [params, setParams] = useSearchParams();
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
-  const loadAgenda = useCallback(() => api.agenda(0), []);
-  const agenda = useAsync(loadAgenda);
 
-  const focus = params.get('focus');
   const room = params.get('room') ?? '';
+  const focus = params.get('focus') ?? buildingIdFromRoom(room);
   const active = buildingById(focus);
-  const todayDay = agenda.state.status === 'ready' ? agenda.state.data.days.find((day) => day.isToday) : null;
-  const hop = todayDay ? todayHop(todayDay.pairs) : null;
-  const hopRoute = hop ? routeBetween(hop.fromId, hop.toId) : null;
   const floor = floorOf(room);
 
   const list = useMemo(() => {
@@ -108,7 +78,7 @@ export function CampusMapPage() {
           <Suspense fallback={<div className="map__loading">Загружаем 3D-карту…</div>}>
             <CampusMapScene
               focus={focus}
-              route={hop ? [hop.fromId, hop.toId] : null}
+              route={null}
               onPick={(id) => select(id)}
             />
           </Suspense>
@@ -168,25 +138,6 @@ export function CampusMapPage() {
             ))}
           </div>
 
-          {hop ? (
-            <div className="map__hop-row">
-              <button className="map__hop" type="button" onClick={() => select(hop.fromId, hop.from.room)}>
-                <span className="map__hop-title">
-                  {buildingById(hop.fromId)?.title} → {buildingById(hop.toId)?.title}
-                </span>
-                <span className="map__hop-meta">
-                  {hop.from.end}–{hop.to.start} · перемена {hop.minutes} мин
-                </span>
-              </button>
-              {hopRoute ? (
-                <a className="map__hop-route" href={hopRoute} target="_blank" rel="noreferrer">
-                  Маршрут
-                  <Icon name="external" size={12} />
-                </a>
-              ) : null}
-            </div>
-          ) : null}
-
           <ul className="map__list">
             {list.map((building: Building) => (
               <li key={building.id}>
@@ -207,10 +158,6 @@ export function CampusMapPage() {
           </ul>
 
           {list.length === 0 ? <p className="map__empty">Ничего не нашлось</p> : null}
-
-          {agenda.state.status === 'ready' && !hop ? (
-            <p className="map__foot">Пары сегодня без переездов между корпусами.</p>
-          ) : null}
         </div>
       </section>
     </>
