@@ -3,26 +3,24 @@ import { test } from 'node:test';
 
 import { calendarUrl } from '../src/api/schedule.ts';
 import { buildingIdFromRoom, buildingIdOfNumber, floorOf } from '../src/map/buildings.ts';
-import { academicToAgenda } from '../src/pages/scheduleAgenda.ts';
+import { academicToAgenda, mondayIso, monthGrid } from '../src/pages/scheduleAgenda.ts';
 
-test('учебные пары распределяются по дням недели и сортируются по времени', () => {
-  const agenda = academicToAgenda(
-    [
-      { dayOfWeek: 'WEDNESDAY', start: '12:40', end: '14:15', subject: 'Физика', room: '201/3', building: '10' },
-      { dayOfWeek: 'MONDAY', start: '10:25', end: '12:00', subject: 'Математика', room: '210', building: 'ГК' },
-      {
-        dayOfWeek: 'MONDAY',
-        start: '08:30',
-        end: '10:05',
-        subject: 'Английский',
-        room: '201/3',
-        building: '10',
-        kind: 'практика',
-        teacher: 'Ануфриева Т. Н.',
-      },
-    ],
-    new Date(2026, 11, 15, 11, 0),
-  );
+test('учебные пары распределяются по дням недели и сдвигаются по offset недель', () => {
+  const items = [
+    { dayOfWeek: 'WEDNESDAY', start: '12:40', end: '14:15', subject: 'Физика', room: '201/3', building: '10' },
+    { dayOfWeek: 'MONDAY', start: '10:25', end: '12:00', subject: 'Математика', room: '210', building: 'ГК' },
+    {
+      dayOfWeek: 'MONDAY',
+      start: '08:30',
+      end: '10:05',
+      subject: 'Английский',
+      room: '201/3',
+      building: '10',
+      kind: 'практика',
+      teacher: 'Ануфриева Т. Н.',
+    },
+  ];
+  const agenda = academicToAgenda(items, 0, new Date(2026, 11, 15, 11, 0));
 
   assert.equal(agenda.weekLabel, '14–20 декабря');
   assert.equal(agenda.days.length, 7);
@@ -35,6 +33,15 @@ test('учебные пары распределяются по дням нед�
   assert.equal(agenda.days[0]?.pairs[0]?.teacher, 'Ануфриева Т. Н.');
   assert.equal(agenda.days[0]?.pairs[0]?.building, '10');
   assert.equal(agenda.days[2]?.pairs[0]?.room, '201/3');
+
+  const nextWeek = academicToAgenda(items, 1, new Date(2026, 11, 15, 11, 0));
+  assert.equal(nextWeek.weekLabel, '21–27 декабря');
+  assert.equal(nextWeek.days.some((day) => day.isToday), false);
+
+  const grid = monthGrid(2026, 11);
+  assert.equal(grid.length, 42);
+  assert.equal(grid[0]?.iso, '2026-11-30');
+  assert.equal(mondayIso('2026-12-15'), '2026-12-14');
 });
 
 test('по строке аудитории и коду корпуса распознаётся 3D-объект и этаж', () => {

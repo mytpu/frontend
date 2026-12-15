@@ -35,9 +35,10 @@ function isoDate(date: Date): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
-/** Преобразует плоский список учебных пар недели в календарь ПН–ВС текущей недели. */
-export function academicToAgenda(items: AcademicScheduleItem[], now = new Date()): AgendaData {
+/** Преобразует плоский список учебных пар в календарь ПН–ВС с учётом сдвига недель `offset`. */
+export function academicToAgenda(items: AcademicScheduleItem[], offset = 0, now = new Date()): AgendaData {
   const monday = mondayOf(now);
+  monday.setDate(monday.getDate() + offset * 7);
   const todayIso = isoDate(now);
 
   const byWeekday = new Map<string, Pair[]>();
@@ -77,5 +78,45 @@ export function academicToAgenda(items: AcademicScheduleItem[], now = new Date()
     ? `${monday.getDate()}–${sunday.getDate()} ${MONTHS[sunday.getMonth()]}`
     : `${monday.getDate()} ${MONTHS[monday.getMonth()]} – ${sunday.getDate()} ${MONTHS[sunday.getMonth()]}`;
 
-  return { weekLabel, offset: 0, days };
+  return { weekLabel, offset, days };
+}
+
+export interface CalendarCell {
+  iso: string;
+  day: number;
+  inMonth: boolean;
+  weekStartIso: string;
+}
+
+export function parseIso(iso: string): Date {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+export function mondayIso(iso: string): string {
+  const date = parseIso(iso);
+  date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+  return isoDate(date);
+}
+
+export function shiftIso(iso: string, days: number): string {
+  const date = parseIso(iso);
+  date.setDate(date.getDate() + days);
+  return isoDate(date);
+}
+
+/** Сетка месяца с понедельника: всегда 6 недель, чтобы высота календаря не прыгала. */
+export function monthGrid(year: number, month: number): CalendarCell[] {
+  const first = new Date(year, month, 1);
+  const start = new Date(year, month, 1 - ((first.getDay() + 6) % 7));
+  return Array.from({ length: 42 }, (_, index) => {
+    const cell = new Date(start.getFullYear(), start.getMonth(), start.getDate() + index);
+    const iso = isoDate(cell);
+    return {
+      iso,
+      day: cell.getDate(),
+      inMonth: cell.getMonth() === month,
+      weekStartIso: mondayIso(iso),
+    };
+  });
 }
