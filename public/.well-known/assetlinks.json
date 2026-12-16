@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.example.mytpu",
+      "sha256_cert_fingerprints": [
+        "F2:31:AE:63:00:08:16:48:A6:99:49:71:2F:7D:B7:0E:D0:A8:9B:CF:DD:B3:41:D5:46:34:A4:21:AE:93:CB:1C"
+      ]
+    }
+  }
+]
