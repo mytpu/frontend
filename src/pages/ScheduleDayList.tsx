@@ -117,7 +117,7 @@ export function ScheduleDayList({ day, running, onOpenRoom, onTeacher }: Schedul
                     ) : null}
                   </span>
                 ) : null}
-                <PlaceLinks id={buildingId} />
+                <PlaceLinks id={buildingId} onMap={buildingId ? () => onOpenRoom(pair) : undefined} />
               </span>
             </li>
           </Fragment>

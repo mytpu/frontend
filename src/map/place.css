@@ -45,6 +45,11 @@
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
+.place__link--map {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
 .place__link:hover {
   background: var(--accent-soft);
   color: var(--accent);

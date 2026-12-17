@@ -58,6 +58,10 @@ test('по строке аудитории и коду корпуса распо
   assert.equal(buildingIdFromRoom('Онлайн'), null);
   assert.equal(buildingIdOfNumber('10'), 'bldg_10');
   assert.equal(buildingIdOfNumber('к. 10'), 'bldg_10');
+  assert.equal(buildingIdOfNumber('8 корпус'), 'bldg_8');
+  assert.equal(buildingIdOfNumber('16-а'), 'bldg_16a');
+  assert.equal(buildingIdOfNumber('16 А'), 'bldg_16a');
+  assert.equal(buildingIdOfNumber('Главный'), 'bldg_main');
   assert.equal(buildingIdOfNumber('ГК'), 'bldg_main');
   assert.equal(buildingIdOfNumber('КЦ'), 'bldg_cyber');
   assert.equal(floorOf('208-10'), 2);
