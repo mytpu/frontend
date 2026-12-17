@@ -1,0 +1,427 @@
+/* «Учёба»: отдельная вкладка с оценками и посещениями. */
+
+.study {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.study__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.study__tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line-tile);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+}
+
+.study__tab {
+  height: 32px;
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.study__tab:hover {
+  color: var(--ink);
+}
+
+.study__tab[aria-selected='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.study__note {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.study__note code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--chip-bg);
+  color: var(--ink-2);
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-size: 11px;
+}
+
+.study__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 300px;
+  padding: var(--space-5);
+  border: 1px solid var(--line-tile);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+/* ---------- компактная сводка ---------- */
+
+.study-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-tile);
+  background: var(--surface-2);
+}
+
+.study-summary__item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.study-summary__label {
+  color: var(--ink-3);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.study-summary__value {
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.study-summary__item--lead .study-summary__value {
+  color: var(--accent);
+}
+
+.study-summary__hint {
+  color: var(--ink-3);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- успеваемость: дисциплины-аккордеоны ---------- */
+
+.grade-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border: 1px solid var(--line-tile);
+  border-radius: var(--r-tile);
+  background: var(--surface);
+}
+
+.grade-item {
+  border-bottom: 1px solid var(--line);
+}
+
+.grade-item:last-child {
+  border-bottom: 0;
+}
+
+.grade-item__heading {
+  margin: 0;
+  font: inherit;
+}
+
+.grade-item__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  color: var(--ink);
+  text-align: left;
+}
+
+.grade-item__toggle:hover {
+  background: var(--surface-2);
+}
+
+.grade-item[data-open] .grade-item__toggle {
+  background: var(--surface-2);
+}
+
+.grade-item__chevron {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--ink-3);
+  transition: transform var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.grade-item[data-open] .grade-item__chevron {
+  color: var(--accent);
+  transform: rotate(180deg);
+}
+
+.grade-item__title {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--space-2);
+  min-width: 0;
+}
+
+.grade-item__name {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.grade-item__kind {
+  flex: none;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.grade-item__marks {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: var(--space-2);
+}
+
+.grade-item__score {
+  color: var(--ink-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.grade-item__conversion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.grade-item__conversion[data-tone='warn'] {
+  background: var(--warn-soft);
+  color: var(--warn-text);
+}
+
+.grade-item__conversion[data-tone='low'] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.grade-item__body {
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.grade-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-btn);
+}
+
+.grade-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.grade-table th {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.grade-table td {
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  vertical-align: top;
+}
+
+.grade-table th:nth-child(n + 3),
+.grade-table td:nth-child(n + 3) {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.grade-item__note {
+  margin-top: var(--space-2);
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.absence-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* ---------- шкала посещений ---------- */
+
+.study-card__bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--chip-bg);
+}
+
+.study-card__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-bright);
+  transition: width var(--dur-slow) var(--ease);
+}
+
+.study-card__fill[data-tone='warn'] {
+  background: var(--warn);
+}
+
+.study-card__fill[data-tone='low'] {
+  background: var(--danger);
+}
+
+.study-card__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+/* ---------- загрузка и пустые состояния ---------- */
+
+.study__loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.study__summary-skeleton,
+.study__row-skeleton {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: var(--r-tile);
+  background: linear-gradient(90deg, var(--surface-2), var(--chip-bg), var(--surface-2));
+  background-size: 220% 100%;
+  animation: skeleton 1.2s var(--ease) infinite;
+}
+
+.study__summary-skeleton {
+  height: 54px;
+}
+
+.study__row-skeleton {
+  height: 52px;
+}
+
+.study-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px dashed var(--line-tile);
+  border-radius: var(--r-tile);
+  background: var(--surface-2);
+}
+
+.study-empty__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--r-tile);
+  background: var(--surface);
+  color: var(--ink-3);
+}
+
+.study-empty__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.study-empty__title {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.study-empty__text {
+  max-width: 62ch;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+@media (max-width: 900px) {
+  .study-summary {
+    gap: 6px var(--space-4);
+  }
+}
+
+@media (max-width: 640px) {
+  .study__tabs {
+    width: 100%;
+  }
+
+  .study__tab {
+    flex: 1;
+    padding: 0 var(--space-2);
+  }
+
+  .study__panel {
+    padding: var(--space-4);
+  }
+
+  .grade-item__toggle {
+    padding: var(--space-3);
+  }
+
+  .grade-item__body {
+    padding: 0 var(--space-3) var(--space-3);
+  }
+}

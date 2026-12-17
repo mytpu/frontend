@@ -58,6 +58,76 @@
   font-size: 11px;
 }
 
+/* Маршрут между двумя корпусами: подсказка поверх сцены, пока включён режим перехода. */
+.map__route {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px var(--space-3);
+  max-width: min(640px, calc(100% - var(--space-6)));
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-tile);
+  border-radius: var(--r-tile);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  font-size: 12px;
+}
+
+.map__route-text {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.map__route-label {
+  margin-right: 2px;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.map__route-text strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.map__route-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.map__route-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.map__route-clear {
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.map__route-clear:hover,
+.map__route-link:hover {
+  color: var(--accent);
+}
+
 /* Подсказка по вводу: на телефоне жесты, на десктопе мышь. */
 .map__hint-touch {
   display: none;

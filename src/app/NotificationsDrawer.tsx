@@ -11,6 +11,7 @@ const SERVICE_LABEL: Record<AppNotification['service'], string> = {
   lk: 'Личный кабинет',
   rasp: 'Расписание',
   moodle: 'Moodle',
+  codelab: 'CodeLab',
   mail: 'Почта',
   help: 'Заявки',
   docs: 'Инструкции',

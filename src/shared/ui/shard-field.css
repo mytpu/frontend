@@ -10,17 +10,6 @@
   pointer-events: none;
 }
 
-/* Пока треугольник тянут, весь слой поднимается над карточками — видно, что именно тащишь. */
-.shard-field--drag {
-  z-index: 2;
-}
-
 body.is-shard-dragging {
   user-select: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .shard-field--drag {
-    z-index: 1;
-  }
 }

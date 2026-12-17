@@ -8,6 +8,8 @@ export interface Building {
   title: string;
   kind: BuildingKind;
   address?: string;
+  /** [широта, долгота] центра корпуса: по ним строятся переходы в Яндекс Картах и 2ГИС. */
+  coords?: readonly [number, number];
 }
 
 const CITY = 'Томск, ';
@@ -52,6 +54,55 @@ const ADDRESS: Record<string, string> = {
   dorm_17: 'ул. Вершинина, 48',
 };
 
+/* Координаты получены привязкой плана campus.glb к геокодированным адресам ТПУ
+   (OpenStreetMap/Nominatim): средняя ошибка около 30 м, максимум 60 м. */
+const COORDS: Record<string, readonly [number, number]> = {
+  bldg_1: [56.465678, 84.952907],
+  bldg_2: [56.465374, 84.951949],
+  bldg_3: [56.464551, 84.952027],
+  bldg_4: [56.464476, 84.949932],
+  bldg_5: [56.464753, 84.94871],
+  bldg_6: [56.464053, 84.956324],
+  bldg_7: [56.463398, 84.956285],
+  bldg_8: [56.463277, 84.95501],
+  bldg_9: [56.462104, 84.947629],
+  bldg_10: [56.456023, 84.950191],
+  bldg_11: [56.455936, 84.94746],
+  bldg_15: [56.456228, 84.948954],
+  bldg_16a: [56.461354, 84.944774],
+  bldg_16b: [56.461333, 84.943377],
+  bldg_16v: [56.461338, 84.944293],
+  bldg_18: [56.45689, 84.947409],
+  bldg_19: [56.464667, 84.952921],
+  bldg_20: [56.456879, 84.948872],
+  bldg_21: [56.462046, 84.956091],
+  bldg_cyber: [56.462568, 84.955096],
+  bldg_main: [56.465203, 84.949876],
+  bldg_mkc: [56.463361, 84.96025],
+  bldg_ntb: [56.462552, 84.956705],
+  bldg_pool: [56.45689, 84.94618],
+  bldg_sanatorium: [56.463689, 84.959252],
+  bldg_sbi: [56.463744, 84.956989],
+  bldg_science_park: [56.45564, 84.947342],
+  bldg_sport: [56.461437, 84.946086],
+  bldg_water_inst: [56.463631, 84.954186],
+  dorm_1: [56.467215, 84.951561],
+  dorm_2: [56.467201, 84.952833],
+  dorm_5: [56.461915, 84.961942],
+  dorm_6: [56.46223, 84.961029],
+  dorm_7: [56.463172, 84.95925],
+  dorm_10: [56.462898, 84.962045],
+  dorm_11: [56.462148, 84.962],
+  dorm_12: [56.460835, 84.962279],
+  dorm_13: [56.460021, 84.96226],
+  dorm_14: [56.460322, 84.961547],
+  dorm_15: [56.461761, 84.945343],
+  dorm_16: [56.46059, 84.963333],
+  dorm_17: [56.459753, 84.963315],
+  dorm_18a: [56.462725, 84.961096],
+  dorm_18b: [56.46259, 84.961677],
+};
+
 export const KIND_LABEL: Record<BuildingKind, string> = {
   study: 'Учебный корпус',
   dorm: 'Общежитие',
@@ -64,7 +115,7 @@ const SPECIAL: Record<string, string> = {
   bldg_ntb: 'НТБ',
   bldg_mkc: 'МКЦ',
   bldg_sbi: 'СБИ',
-  bldg_cyber: 'Кибер',
+  bldg_cyber: 'Кибернетический центр',
   bldg_pool: 'Бассейн',
   bldg_sport: 'Спорткорпус',
   bldg_sanatorium: 'Санаторий',
@@ -105,7 +156,14 @@ function titleOf(id: string, kind: BuildingKind): string {
 
 function make(id: string, kind: BuildingKind): Building {
   const address = ADDRESS[id];
-  return { id, title: titleOf(id, kind), kind, ...(address ? { address } : {}) };
+  const coords = COORDS[id];
+  return {
+    id,
+    title: titleOf(id, kind),
+    kind,
+    ...(address ? { address } : {}),
+    ...(coords ? { coords } : {}),
+  };
 }
 
 export const BUILDINGS: Building[] = [
@@ -125,6 +183,7 @@ export function buildingIdOfNumber(number: string | null | undefined): string | 
   if (!number) return null;
   const text = number.trim();
   if (!text) return null;
+  if (BY_ID.has(text)) return text;
 
   for (const [pattern, id] of NAMED_ROOMS) {
     if (pattern.test(text) && BY_ID.has(id)) return id;
@@ -241,9 +300,25 @@ export function mapLinks(id: string | null | undefined): MapLinks | null {
 export function routeBetween(fromId: string | null | undefined, toId: string | null | undefined): string | null {
   const from = buildingById(fromId);
   const to = buildingById(toId);
-  if (!from?.address || !to?.address) return null;
+  if (!from || !to) return null;
+  if (from.coords && to.coords) {
+    const [latA, lonA] = from.coords;
+    const [latB, lonB] = to.coords;
+    return `https://yandex.ru/maps/?rtext=${latA}%2C${lonA}~${latB}%2C${lonB}&rtt=pd`;
+  }
+  if (!from.address || !to.address) return null;
 
   const a = encodeURIComponent(`${CITY}${from.address}`);
   const b = encodeURIComponent(`${CITY}${to.address}`);
   return `https://yandex.ru/maps/?rtext=${a}~${b}&rtt=pd`;
+}
+
+/** Пеший маршрут в 2ГИС: ссылка принимает координаты точек «долгота,широта» через «|». */
+export function twoGisRouteBetween(fromId: string | null | undefined, toId: string | null | undefined): string | null {
+  const from = buildingById(fromId);
+  const to = buildingById(toId);
+  if (!from?.coords || !to?.coords) return null;
+  const [latA, lonA] = from.coords;
+  const [latB, lonB] = to.coords;
+  return `https://2gis.ru/tomsk/directions/points/${lonA},${latA}%7C${lonB},${latB}`;
 }

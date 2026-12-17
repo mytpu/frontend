@@ -43,7 +43,7 @@ function Body({ focus, room, onClose }: BodyProps) {
     <div className="map-dialog">
       <div className="map-dialog__stage">
         <Suspense fallback={<p className="map__loading">Загружаем 3D-карту…</p>}>
-          <CampusMapScene focus={selected} route={null} onPick={setSelected} />
+          <CampusMapScene focus={selected} route={null} onPick={(id) => setSelected(id)} />
         </Suspense>
       </div>
 

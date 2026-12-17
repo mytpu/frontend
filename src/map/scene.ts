@@ -15,7 +15,7 @@ export interface CampusSceneApi {
 }
 
 interface CampusSceneOptions {
-  onPick: (id: string | null) => void;
+  onPick: (id: string | null, shiftKey: boolean) => void;
   onReady?: () => void;
   onError: (message: string) => void;
 }
@@ -187,6 +187,12 @@ export function createCampusScene(host: HTMLElement, options: CampusSceneOptions
     flight.cancel();
   }
 
+  /* Колесо — ручной масштаб: подлёт к корпусу сразу уступает управление, иначе камера дёргается. */
+  function onWheel() {
+    flight.cancel();
+    invalidate();
+  }
+
   function onPointerUp(event: PointerEvent) {
     if (!down) return;
     const moved = Math.hypot(event.clientX - down.x, event.clientY - down.y);
@@ -199,11 +205,12 @@ export function createCampusScene(host: HTMLElement, options: CampusSceneOptions
 
     const roots = [...model.buildings.values()].map((building) => building.root);
     const hit = raycaster.intersectObjects(roots, true).find((entry) => typeof entry.object.userData.building === 'string');
-    options.onPick(hit ? (hit.object.userData.building as string) : null);
+    options.onPick(hit ? (hit.object.userData.building as string) : null, event.shiftKey);
   }
 
   renderer.domElement.addEventListener('pointerdown', onPointerDown);
   renderer.domElement.addEventListener('pointerup', onPointerUp);
+  renderer.domElement.addEventListener('wheel', onWheel, { passive: true });
 
   let frame = 0;
   let last = performance.now();
@@ -258,6 +265,7 @@ export function createCampusScene(host: HTMLElement, options: CampusSceneOptions
       controls.removeEventListener('change', invalidate);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
+      renderer.domElement.removeEventListener('wheel', onWheel);
       controls.dispose();
       if (line) {
         line.geometry.dispose();

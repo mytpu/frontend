@@ -29,15 +29,26 @@ const ACADEMIC_SCHEDULE = TIMETABLE.flatMap((pairs, dayIndex) =>
     end: pair.end,
     subject: pair.subject,
     room: pair.room,
+    ...(pair.building ? { building: pair.building } : {}),
+    ...(pair.kind ? { kind: pair.kind } : {}),
+    ...(pair.teacher ? { teacher: pair.teacher } : {}),
   })),
 );
 
 const ACADEMIC_GRADES = [
-  { subject: 'Программирование', score: 92, maxScore: 100 },
-  { subject: 'Математический анализ', score: 86, maxScore: 100 },
-  { subject: 'Физика', score: 78, maxScore: 100 },
-  { subject: 'Английский язык', score: 88, maxScore: 100 },
-  { subject: 'История России', score: 81, maxScore: 100 },
+  { subject: 'Программирование', score: 92, maxScore: 100, kind: 'Экзамен' },
+  { subject: 'Математический анализ', score: 86, maxScore: 100, kind: 'Сессия' },
+  { subject: 'Физика', score: 78, maxScore: 100, kind: 'Дифференцированный зачёт' },
+  { subject: 'Английский язык', score: 88, maxScore: 100, kind: 'Зачёт' },
+  { subject: 'История России', score: 81, maxScore: 100, kind: 'Экзамен' },
+];
+
+const ACADEMIC_ABSENCES = [
+  { subject: 'Программирование', absence: 2, absenceAll: 32, kind: 'Экзамен' },
+  { subject: 'Математический анализ', absence: 0, absenceAll: 28, kind: 'Сессия' },
+  { subject: 'Физика', absence: 4, absenceAll: 24, kind: 'Дифференцированный зачёт' },
+  { subject: 'Английский язык', absence: 1, absenceAll: 16, kind: 'Зачёт' },
+  { subject: 'История России', absence: 0, absenceAll: 20, kind: 'Экзамен' },
 ];
 
 function recentIsoDate(daysAgo: number): string {
@@ -287,6 +298,10 @@ export function devMocks(flags: DevMockFlags): Plugin {
           }
           if (resource === 'attendance') {
             json(response, 200, { source: 'mock', items: academicAttendance() });
+            return;
+          }
+          if (resource === 'absences') {
+            json(response, 200, { source: 'mock', items: ACADEMIC_ABSENCES });
             return;
           }
         }

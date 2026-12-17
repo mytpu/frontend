@@ -199,6 +199,7 @@ export function AppShell() {
 
         <main className="shell__main" id="main">
           <Outlet />
+          <AskBar />
         </main>
 
         <nav className="tabs" aria-label="Навигация на телефоне">
@@ -214,8 +215,6 @@ export function AppShell() {
             </NavLink>
           ))}
         </nav>
-
-        <AskBar />
 
         <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} items={paletteItems} />
 

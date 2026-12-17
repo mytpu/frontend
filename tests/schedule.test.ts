@@ -2,8 +2,22 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { calendarUrl } from '../src/api/schedule.ts';
-import { buildingIdFromRoom, buildingIdOfNumber, floorOf } from '../src/map/buildings.ts';
-import { academicToAgenda, mondayIso, monthGrid } from '../src/pages/scheduleAgenda.ts';
+import {
+  buildingIdFromRoom,
+  buildingIdOfNumber,
+  floorOf,
+  routeBetween,
+  twoGisRouteBetween,
+} from '../src/map/buildings.ts';
+import {
+  academicToAgenda,
+  gapBetweenGroups,
+  groupSchedule,
+  mondayIso,
+  monthGrid,
+  pairNumberFor,
+  weekMondayIso,
+} from '../src/pages/scheduleAgenda.ts';
 
 test('учебные пары распределяются по дням недели и сдвигаются по offset недель', () => {
   const items = [
@@ -42,6 +56,9 @@ test('учебные пары распределяются по дням нед�
   assert.equal(grid.length, 42);
   assert.equal(grid[0]?.iso, '2026-11-30');
   assert.equal(mondayIso('2026-12-15'), '2026-12-14');
+  assert.equal(weekMondayIso(0, new Date(2026, 11, 15)), '2026-12-14');
+  assert.equal(weekMondayIso(1, new Date(2026, 11, 15)), '2026-12-21');
+  assert.equal(weekMondayIso(-1, new Date(2026, 11, 15)), '2026-12-07');
 });
 
 test('по строке аудитории и коду корпуса распознаётся 3D-объект и этаж', () => {
@@ -64,6 +81,7 @@ test('по строке аудитории и коду корпуса распо
   assert.equal(buildingIdOfNumber('Главный'), 'bldg_main');
   assert.equal(buildingIdOfNumber('ГК'), 'bldg_main');
   assert.equal(buildingIdOfNumber('КЦ'), 'bldg_cyber');
+  assert.equal(buildingIdOfNumber('bldg_cyber'), 'bldg_cyber');
   assert.equal(floorOf('208-10'), 2);
   assert.equal(floorOf('403'), 4);
 });
@@ -83,4 +101,48 @@ test('открывается только HTTPS-календарь без учё
   ]) {
     assert.equal(calendarUrl(url), undefined, url);
   }
+});
+
+test('пары в одно время собираются в сдвоенный слот, а перемена не уходит в минус', () => {
+  const pairs = [
+    { id: 'p1', start: '12:40', end: '14:15', subject: 'Программирование', room: '105' },
+    { id: 'p2', start: '12:40', end: '14:15', subject: 'Математика', room: '536' },
+    { id: 'p3', start: '14:35', end: '16:10', subject: 'Физика', room: '117А' },
+  ];
+  const groups = groupSchedule(pairs);
+
+  assert.equal(groups.length, 2);
+  assert.equal(groups[0]?.number, 3);
+  assert.deepEqual(groups[0]?.pairs.map((pair) => pair.id), ['p1', 'p2']);
+  assert.equal(pairNumberFor('14:35'), 4);
+  assert.equal(pairNumberFor('14:30'), null);
+  assert.deepEqual(gapBetweenGroups(groups[0]!, groups[1]!), { kind: 'break', minutes: 20 });
+
+  const overlapping = groupSchedule([
+    { id: 'a', start: '10:25', end: '12:00', subject: 'Физика', room: '1' },
+    { id: 'b', start: '11:30', end: '13:05', subject: 'Химия', room: '2' },
+  ]);
+  assert.equal(gapBetweenGroups(overlapping[0]!, overlapping[1]!), null);
+});
+
+test('пропущенные номера пар показываются как окно, а не как перемена', () => {
+  const groups = groupSchedule([
+    { id: 'p1', start: '08:30', end: '10:05', subject: 'Физика', room: '1' },
+    { id: 'p2', start: '12:40', end: '14:15', subject: 'Математика', room: '2' },
+  ]);
+  assert.deepEqual(gapBetweenGroups(groups[0]!, groups[1]!), {
+    kind: 'window',
+    numbers: [2],
+    minutes: 155,
+  });
+});
+
+test('маршруты между корпусами строятся для Яндекса и 2ГИС по координатам', () => {
+  const yandex = routeBetween('bldg_main', 'bldg_cyber');
+  assert.equal(yandex, 'https://yandex.ru/maps/?rtext=56.465203%2C84.949876~56.462568%2C84.955096&rtt=pd');
+  assert.equal(
+    twoGisRouteBetween('bldg_main', 'bldg_cyber'),
+    'https://2gis.ru/tomsk/directions/points/84.949876,56.465203%7C84.955096,56.462568',
+  );
+  assert.equal(twoGisRouteBetween('bldg_main', null), null);
 });

@@ -1,6 +1,6 @@
 export const ACADEMIC_ENDPOINT = '/api/ai/academic';
 
-export type AcademicResource = 'schedule' | 'attendance' | 'grades';
+export type AcademicResource = 'schedule' | 'attendance' | 'grades' | 'absences';
 
 export const academicWeekdays = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'] as const;
 const dayLabels = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
@@ -22,15 +22,21 @@ interface AcademicRecords {
     teacher?: string;
   }[];
   attendance: { date: string; subject: string; status: string }[];
-  grades: { subject: string; score: number; maxScore: number }[];
+  absences: { subject: string; absence: number; absenceAll: number; kind?: string }[];
+  grades: { subject: string; score: number; maxScore: number; kind?: string }[];
 }
 
 export type AcademicData = {
   [Resource in AcademicResource]: { resource: Resource; source: 'mock' | 'tpu'; items: AcademicRecords[Resource] }
 }[AcademicResource];
 
-export async function loadAcademic(resource: AcademicResource, signal: AbortSignal): Promise<AcademicData | null> {
-  const response = await fetch(`${ACADEMIC_ENDPOINT}/${resource}`, {
+export async function loadAcademic(
+  resource: AcademicResource,
+  signal: AbortSignal,
+  date?: string,
+): Promise<AcademicData | null> {
+  const query = resource === 'schedule' && date ? `?date=${encodeURIComponent(date)}` : '';
+  const response = await fetch(`${ACADEMIC_ENDPOINT}/${resource}${query}`, {
     credentials: 'same-origin',
     headers: { Accept: 'application/json' },
     cache: 'no-store',
@@ -72,10 +78,20 @@ function validItem(resource: AcademicResource, item: unknown): boolean {
       return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === row.date &&
         (row.status === 'present' || row.status === 'absent');
     }
-    case 'grades':
-      return Object.keys(row).length === 3 && typeof row.score === 'number' && Number.isInteger(row.score) &&
+    case 'grades': {
+      const allowed = new Set(['subject', 'score', 'maxScore', 'kind']);
+      return Object.keys(row).every((key) => allowed.has(key)) &&
+        typeof row.score === 'number' && Number.isInteger(row.score) &&
         typeof row.maxScore === 'number' && Number.isInteger(row.maxScore) &&
-        row.score >= 0 && row.maxScore > 0 && row.maxScore <= 2147483647 && row.score <= row.maxScore;
+        row.score >= 0 && row.maxScore > 0 && row.maxScore <= 2147483647 && row.score <= row.maxScore &&
+        (row.kind === undefined || typeof row.kind === 'string');
+    }
+    case 'absences':
+      return Object.keys(row).every((key) => ['subject', 'absence', 'absenceAll', 'kind'].includes(key)) &&
+        typeof row.absence === 'number' && Number.isInteger(row.absence) &&
+        typeof row.absenceAll === 'number' && Number.isInteger(row.absenceAll) &&
+        row.absence >= 0 && row.absenceAll >= 0 && row.absenceAll <= 2147483647 &&
+        (row.kind === undefined || typeof row.kind === 'string');
   }
 }
 

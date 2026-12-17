@@ -10,6 +10,7 @@ export interface NavItem {
 export const NAV: NavItem[] = [
   { to: '/', label: 'Главная', icon: 'home' },
   { to: '/schedule', label: 'Расписание', icon: 'calendar' },
+  { to: '/academics', label: 'Учёба', icon: 'book' },
   { to: '/map', label: 'Кампус', icon: 'map' },
   { to: '/services', label: 'Сервисы', icon: 'services' },
   { to: '/assistant', label: 'Помощник', icon: 'chat' },

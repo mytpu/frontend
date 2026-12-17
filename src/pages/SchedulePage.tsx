@@ -12,13 +12,12 @@ import { Chip, ErrorBlock, Skeleton } from '@/shared/ui/Card';
 import { Icon } from '@/shared/ui/Icon';
 import { PageHeader } from '@/shared/ui/PageHeader';
 
-import { AcademicDemo } from './AcademicDemo';
 import { ScheduleCalendarEntry } from './ScheduleCalendar';
 import { ScheduleDayList } from './ScheduleDayList';
 import { ScheduleSearch } from './ScheduleSearch';
 import { TpuSearch } from './TpuSearch';
 import { WeekCalendarPopover } from './WeekCalendarPopover';
-import { academicToAgenda, shiftIso } from './scheduleAgenda';
+import { academicToAgenda, shiftIso, weekMondayIso } from './scheduleAgenda';
 
 import './schedule.css';
 import './schedule-week.css';
@@ -49,11 +48,17 @@ export function SchedulePage() {
   const now = useNow();
 
   const academic = params.get('academic');
-  const initial = academic === 'grades' || academic === 'attendance' ? academic : 'schedule';
+
+  useEffect(() => {
+    if (academic === 'grades' || academic === 'attendance' || academic === 'absences') {
+      navigate(`/academics?tab=${academic === 'grades' ? 'grades' : 'absences'}`, { replace: true });
+    }
+  }, [academic, navigate]);
 
   const load = useCallback(() => api.agenda(offset), [offset]);
   const agenda = useAsync(load);
-  const academicSchedule = useAcademic('schedule');
+  const weekStart = useMemo(() => weekMondayIso(offset, now), [offset, now]);
+  const academicSchedule = useAcademic('schedule', 0, false, weekStart);
 
   const academicData =
     academicSchedule.state.status === 'ready' && academicSchedule.state.data.resource === 'schedule'
@@ -61,8 +66,8 @@ export function SchedulePage() {
       : null;
 
   const liveAgenda = useMemo(
-    () => (academicData ? academicToAgenda(academicData.items, offset) : null),
-    [academicData, offset],
+    () => (academicData ? academicToAgenda(academicData.items, offset, now) : null),
+    [academicData, offset, now],
   );
 
   const isAcademicLoading = academicSchedule.state.status === 'loading';
@@ -130,21 +135,22 @@ export function SchedulePage() {
         </a>
       </PageHeader>
 
-      {academicSchedule.state.status === 'error' ? (
-        <ErrorBlock
-          compact
-          message={academicSchedule.state.message}
-          onRetry={academicSchedule.state.canRetry ? academicSchedule.reload : undefined}
-        />
-      ) : null}
+      <div className="schedule-page">
+        {academicSchedule.state.status === 'error' ? (
+          <ErrorBlock
+            compact
+            message={academicSchedule.state.message}
+            onRetry={academicSchedule.state.canRetry ? academicSchedule.reload : undefined}
+          />
+        ) : null}
 
-      {isAcademicLoading || (!liveAgenda && agenda.state.status === 'loading') ? <Skeleton lines={6} /> : null}
-      {!isAcademicLoading && !liveAgenda && agenda.state.status === 'error' ? (
-        <ErrorBlock message={agenda.state.message} onRetry={agenda.reload} />
-      ) : null}
+        {isAcademicLoading || (!liveAgenda && agenda.state.status === 'loading') ? <Skeleton lines={6} /> : null}
+        {!isAcademicLoading && !liveAgenda && agenda.state.status === 'error' ? (
+          <ErrorBlock message={agenda.state.message} onRetry={agenda.reload} />
+        ) : null}
 
-      {data && day ? (
-        <section className="agenda">
+        {data && day ? (
+          <section className="agenda">
           <div className="agenda__bar">
             <div className="agenda__nav" ref={navRef}>
               <div className="agenda__stepper">
@@ -238,7 +244,6 @@ export function SchedulePage() {
                 {day.weekday}, {day.dateLabel}
               </h2>
               {running ? <Chip tone="ok">идёт</Chip> : null}
-              {isLive && offset !== 0 ? <span className="agenda__repeat-note">по сетке текущей недели</span> : null}
             </header>
 
             <ScheduleDayList
@@ -250,16 +255,12 @@ export function SchedulePage() {
           </div>
 
           <CampusMapDialog open={map !== null} onClose={() => setMap(null)} focus={map?.id ?? null} room={map?.room ?? ''} />
-        </section>
-      ) : null}
+          </section>
+        ) : null}
 
-      <AcademicDemo
-        key={`${initial}-${academicData !== null || isAcademicLoading ? 'tabs' : 'all'}`}
-        initial={initial}
-        hideSchedule={academicData !== null || isAcademicLoading}
-      />
-      <ScheduleCalendarEntry />
-      <TpuSearch />
+        <ScheduleCalendarEntry />
+        <TpuSearch />
+      </div>
     </>
   );
 }

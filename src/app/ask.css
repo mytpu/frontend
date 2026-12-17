@@ -1,14 +1,11 @@
-/* Плавающая строка помощника. */
+/* Строка помощника внизу контента: не перекрывает карточки при прокрутке. */
 
 .ask {
-  position: fixed;
-  bottom: var(--space-5);
-  left: calc(50% + 124px);
-  transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  width: min(560px, calc(100vw - 60px));
+  width: min(560px, 100%);
+  margin: var(--space-5) auto 0;
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
   background: var(--surface);
   border: 1px solid var(--line-tile);
@@ -57,9 +54,8 @@
 
 @media (max-width: 900px) {
   .ask {
-    left: 50%;
-    bottom: calc(74px + env(safe-area-inset-bottom));
-    width: calc(100vw - 24px);
+    width: 100%;
+    margin-top: var(--space-4);
     padding-left: var(--space-3);
   }
 }

@@ -26,6 +26,10 @@
   font-weight: 700;
 }
 
+.me__photo {
+  object-fit: cover;
+}
+
 .me__name {
   display: flex;
   align-items: center;

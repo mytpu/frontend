@@ -1,4 +1,4 @@
-/* Пары дня: время, место, преподаватель и переход между корпусами. */
+/* Пары дня: слоты, номера пар, окна, преподаватель, корпус и переход между корпусами. */
 
 .agenda__empty {
   padding: var(--space-3) 0;
@@ -13,9 +13,9 @@
 
 .agenda__pair {
   display: grid;
-  grid-template-columns: 116px minmax(0, 1fr);
+  grid-template-columns: 112px minmax(0, 1fr);
   gap: var(--space-3);
-  align-items: baseline;
+  align-items: start;
   padding: var(--space-3) 0;
   border-top: 1px solid var(--line);
 }
@@ -30,27 +30,73 @@
   box-shadow: inset 3px 0 0 var(--accent);
 }
 
+.agenda__when {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.agenda__pair-num {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid var(--line-tile);
+  border-radius: var(--r-pill);
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .agenda__time {
   color: var(--ink-3);
   font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .agenda__dash {
   padding: 0 2px;
 }
 
-.agenda__body {
+/* В одном слоте может быть несколько дисциплин: показываем их внутри одной пары. */
+.agenda__slot-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.agenda__entry {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
 
+.agenda__entry + .agenda__entry {
+  padding-top: var(--space-2);
+  border-top: 1px dashed var(--line);
+}
+
+.agenda__double {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
 .agenda__subject {
   font-size: 14px;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .agenda__pair[data-now] .agenda__subject {
@@ -62,10 +108,33 @@
   font-size: 12px;
 }
 
+.agenda__slot-body .agenda__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.agenda__kind {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.agenda__dot {
+  color: var(--ink-3);
+}
+
+.agenda__where {
+  color: var(--ink-3);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
 .agenda__link {
   padding: 0;
   color: var(--ink-2);
   font-size: 12px;
+  text-align: left;
   text-decoration: underline;
   text-decoration-color: var(--line);
   text-underline-offset: 2px;
@@ -76,13 +145,41 @@
   text-decoration-color: var(--accent);
 }
 
+/* Окно — свободная пара между занятиями. */
+.agenda__window {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+  padding: 7px 0;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.agenda__window-num {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px dashed var(--line-tile);
+  border-radius: var(--r-pill);
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.agenda__window-text {
+  color: var(--ink-3);
+}
+
 /* Переход между корпусами: короткая подсказка между двумя парами. */
 .agenda__gap {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 4px var(--space-2);
-  padding: var(--space-1) 0;
+  padding: 7px 0;
   color: var(--ink-3);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
@@ -116,13 +213,14 @@
   color: var(--accent);
 }
 
-/* Адрес корпуса — вторая строка места пары. */
+/* Адрес корпуса — следующая строка после аудитории. */
 .agenda__body > .place {
   margin-top: 2px;
 }
 
 @media (max-width: 900px) {
-  .agenda__pair {
-    grid-template-columns: 88px minmax(0, 1fr);
+  .agenda__pair,
+  .agenda__window {
+    grid-template-columns: 92px minmax(0, 1fr);
   }
 }

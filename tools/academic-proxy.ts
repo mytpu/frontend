@@ -5,7 +5,7 @@ import { ACADEMIC_ENDPOINT } from '../src/api/academic.ts';
 
 const SESSION_COOKIE = '__Host-mytpu_session';
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
-const RESOURCES = new Set(['schedule', 'attendance', 'grades']);
+const RESOURCES = new Set(['schedule', 'attendance', 'grades', 'absences']);
 const UPSTREAM_ERRORS = new Map([
   ['session_required', 401],
   ['academic_access_denied', 403],
@@ -67,7 +67,12 @@ export function academicProxy(gateway: string | undefined, key: string | undefin
     name: 'mytpu-academic-demo',
     configureServer(server) {
       server.middlewares.use(async (request, response, next) => {
-        const [path] = (request.url ?? '').split('?');
+        const target = URL.parse(request.url ?? '', origin);
+        if (!target) {
+          next();
+          return;
+        }
+        const path = target.pathname;
         if (path !== ACADEMIC_ENDPOINT && !path.startsWith(ACADEMIC_ENDPOINT + '/')) {
           next();
           return;
@@ -86,9 +91,15 @@ export function academicProxy(gateway: string | undefined, key: string | undefin
           reply(response, 403, { error: 'origin_forbidden' });
           return;
         }
-        if (request.url !== path) {
-          reply(response, 400, { error: 'invalid_academic_request' });
-          return;
+        let date: string | undefined;
+        const query = [...target.searchParams.entries()];
+        if (query.length > 0) {
+          const [first] = query;
+          if (resource !== 'schedule' || query.length !== 1 || !first || first[0] !== 'date' || !validDate(first[1])) {
+            reply(response, 400, { error: 'invalid_academic_request' });
+            return;
+          }
+          date = first[1];
         }
         const session = sessionHeaders(request);
         if (!session) {
@@ -110,7 +121,7 @@ export function academicProxy(gateway: string | undefined, key: string | undefin
               jsonrpc: '2.0',
               id: 1,
               method: 'tools/call',
-              params: { name: 'academic_read', arguments: { resource } },
+              params: { name: 'academic_read', arguments: { resource, ...(date ? { date } : {}) } },
             }),
             redirect: 'error',
             signal: timeout,
@@ -124,8 +135,12 @@ export function academicProxy(gateway: string | undefined, key: string | undefin
           const envelope = await upstream.json() as AcademicEnvelope | null;
           const result = envelope?.result;
           const content = result?.structuredContent;
-          if (result?.isError === false && content?.source === 'mock' && Array.isArray(content.items)) {
-            reply(response, 200, { source: 'mock', items: content.items });
+          if (
+            result?.isError === false &&
+            (content?.source === 'mock' || content?.source === 'tpu') &&
+            Array.isArray(content.items)
+          ) {
+            reply(response, 200, { source: content.source, items: content.items });
             return;
           }
           const error = result?.isError === true ? content?.error : undefined;
@@ -139,4 +154,10 @@ export function academicProxy(gateway: string | undefined, key: string | undefin
       });
     },
   };
+}
+
+function validDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
