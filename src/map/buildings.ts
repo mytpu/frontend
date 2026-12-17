@@ -120,7 +120,7 @@ export function buildingById(id: string | null | undefined): Building | null {
   return id ? BY_ID.get(id) ?? null : null;
 }
 
-/** Номер или короткое имя корпуса («10», «к. 10», «ГК», «КЦ») → узел модели («bldg_10», «bldg_main», «bldg_cyber»). */
+/** Номер или короткое имя корпуса («10», «10 корпус», «к. 10», «16-а», «ГК», «КЦ») → узел модели. */
 export function buildingIdOfNumber(number: string | null | undefined): string | null {
   if (!number) return null;
   const text = number.trim();
@@ -132,6 +132,10 @@ export function buildingIdOfNumber(number: string | null | undefined): string | 
 
   const cleaned = text
     .replace(/^(?:уч(?:ебн[а-я.]*)?\s*)?(?:корп(?:ус[аеу]?|\.)?|к\.?)\s*№?\s*/i, '')
+    .replace(/\s*(?:уч(?:ебн[а-я.]*)?\s*)?(?:корп(?:ус[аеу]?|\.)?|к\.?)$/i, '')
+    .replace(/^№\s*/, '')
+    .replace(/(\d)\s*[-–]\s*([абвabv])$/i, '$1$2')
+    .replace(/(\d)\s+([абвabv])$/i, '$1$2')
     .trim()
     .toLowerCase()
     .replace('а', 'a')
@@ -142,7 +146,7 @@ export function buildingIdOfNumber(number: string | null | undefined): string | 
 }
 
 const NAMED_ROOMS: [RegExp, string][] = [
-  [/(?:^|[\s,(\-/])(?:гл(?:авн(?:ый|ом|ого))?\.?\s*корп(?:ус[ае]?|\.)?|гл\.?\s*к\.?|гк)(?=$|[\s,)./])/i, 'bldg_main'],
+  [/(?:^|[\s,(\-/])(?:гл(?:авн(?:ый|ом|ого))?\.?(?:\s*корп(?:ус[ае]?|\.)?|\s*к\.?)?|гк)(?=$|[\s,)./])/i, 'bldg_main'],
   [/(?:^|[\s,(\-/])(?:кц|кибер(?:центр[ае]?)?)(?=$|[\s,)./])/i, 'bldg_cyber'],
   [/(?:^|[\s,(\-/])нтб(?=$|[\s,)./])/i, 'bldg_ntb'],
   [/(?:^|[\s,(\-/])мкц(?=$|[\s,)./])/i, 'bldg_mkc'],

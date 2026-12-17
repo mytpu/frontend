@@ -6,10 +6,11 @@ import './place.css';
 
 interface PlaceLinksProps {
   id: string | null;
+  onMap?: () => void;
 }
 
-/** Адрес корпуса и выходы в 2ГИС и Яндекс Карты: маршрут строится в одно нажатие. */
-export function PlaceLinks({ id }: PlaceLinksProps) {
+/** Адрес корпуса и выходы в 3D-карту, 2ГИС и Яндекс Карты: маршрут строится в одно нажатие. */
+export function PlaceLinks({ id, onMap }: PlaceLinksProps) {
   const building = buildingById(id);
   const links = mapLinks(id);
   if (!building || !links) return null;
@@ -22,6 +23,16 @@ export function PlaceLinks({ id }: PlaceLinksProps) {
       </span>
 
       <span className="place__links">
+        {onMap ? (
+          <button
+            className="place__link place__link--map"
+            type="button"
+            onClick={onMap}
+            aria-label={`Открыть ${building.title} на 3D-карте`}
+          >
+            3D-карта
+          </button>
+        ) : null}
         <a
           className="place__link"
           href={links.tgis}
