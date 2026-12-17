@@ -22,7 +22,7 @@ interface AcademicRecords {
     teacher?: string;
   }[];
   attendance: { date: string; subject: string; status: string }[];
-  absences: { subject: string; absence: number; absenceAll: number }[];
+  absences: { subject: string; absence: number; absenceAll: number; kind?: string }[];
   grades: { subject: string; score: number; maxScore: number; kind?: string }[];
 }
 
@@ -30,8 +30,13 @@ export type AcademicData = {
   [Resource in AcademicResource]: { resource: Resource; source: 'mock' | 'tpu'; items: AcademicRecords[Resource] }
 }[AcademicResource];
 
-export async function loadAcademic(resource: AcademicResource, signal: AbortSignal): Promise<AcademicData | null> {
-  const response = await fetch(`${ACADEMIC_ENDPOINT}/${resource}`, {
+export async function loadAcademic(
+  resource: AcademicResource,
+  signal: AbortSignal,
+  date?: string,
+): Promise<AcademicData | null> {
+  const query = resource === 'schedule' && date ? `?date=${encodeURIComponent(date)}` : '';
+  const response = await fetch(`${ACADEMIC_ENDPOINT}/${resource}${query}`, {
     credentials: 'same-origin',
     headers: { Accept: 'application/json' },
     cache: 'no-store',
@@ -82,9 +87,11 @@ function validItem(resource: AcademicResource, item: unknown): boolean {
         (row.kind === undefined || typeof row.kind === 'string');
     }
     case 'absences':
-      return Object.keys(row).length === 3 && typeof row.absence === 'number' && Number.isInteger(row.absence) &&
+      return Object.keys(row).every((key) => ['subject', 'absence', 'absenceAll', 'kind'].includes(key)) &&
+        typeof row.absence === 'number' && Number.isInteger(row.absence) &&
         typeof row.absenceAll === 'number' && Number.isInteger(row.absenceAll) &&
-        row.absence >= 0 && row.absenceAll >= 0 && row.absenceAll <= 2147483647;
+        row.absence >= 0 && row.absenceAll >= 0 && row.absenceAll <= 2147483647 &&
+        (row.kind === undefined || typeof row.kind === 'string');
   }
 }
 

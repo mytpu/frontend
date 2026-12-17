@@ -34,6 +34,39 @@ test('клиент различает реальные и демонстраци
   await assert.rejects(loadAcademic('grades', signal));
 });
 
+test('неделя расписания передаётся в учебный API', async (t) => {
+  let requestedUrl = '';
+  t.mock.method(globalThis, 'fetch', async (url: string | URL) => {
+    requestedUrl = String(url);
+    return Response.json({ source: 'tpu', items: [] });
+  });
+  const signal = new AbortController().signal;
+  assert.deepEqual(await loadAcademic('schedule', signal, '2026-12-14'), {
+    resource: 'schedule',
+    source: 'tpu',
+    items: [],
+  });
+  assert.equal(requestedUrl, '/api/ai/academic/schedule?date=2026-12-14');
+  assert.deepEqual(await loadAcademic('absences', signal), {
+    resource: 'absences',
+    source: 'tpu',
+    items: [],
+  });
+  assert.equal(requestedUrl, '/api/ai/academic/absences');
+});
+
+test('посещения принимают необязательный вид дисциплины', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => Response.json({
+    source: 'tpu',
+    items: [{ subject: 'Математика', absence: 2, absenceAll: 28, kind: 'Экзамен' }],
+  }));
+  assert.deepEqual(await loadAcademic('absences', new AbortController().signal), {
+    resource: 'absences',
+    source: 'tpu',
+    items: [{ subject: 'Математика', absence: 2, absenceAll: 28, kind: 'Экзамен' }],
+  });
+});
+
 test('учебный маршрут использует ключ приложения и отдельную сессию', async (t) => {
   const origin = 'http://localhost:5173';
   const gateway = 'https://gateway.test';
@@ -53,6 +86,10 @@ test('учебный маршрут использует ключ приложе
           structuredContent: { source: 'tpu', items: [{ subject: 'Математика', absence: 2, absenceAll: 28 }] },
         },
       });
+    }
+    if (params.arguments.resource === 'schedule' && 'date' in params.arguments) {
+      assert.deepEqual(params, { name: 'academic_read', arguments: { resource: 'schedule', date: '2026-12-14' } });
+      return Response.json({ result: { isError: false, structuredContent: { source: 'tpu', items: [] } } });
     }
     assert.deepEqual(params, { name: 'academic_read', arguments: { resource: 'schedule' } });
     return Response.json({ result: { isError: true, structuredContent: { error: 'session_application_mismatch' } } });
@@ -87,6 +124,20 @@ test('учебный маршрут использует ключ приложе
     items: [{ subject: 'Математика', absence: 2, absenceAll: 28 }],
   });
   assert.equal(upstream.mock.callCount(), 2);
+
+  const week = await fetcher(`${url}?date=2026-12-14`, { headers: { Cookie: session } });
+  assert.equal(week.status, 200);
+  assert.deepEqual(await week.json(), { source: 'tpu', items: [] });
+  assert.equal(upstream.mock.callCount(), 3);
+
+  assert.equal((await fetcher(`${url}?date=2026-02-30`, { headers: { Cookie: session } })).status, 400);
+  assert.equal(
+    (await fetcher(`http://127.0.0.1:${address.port}/api/ai/academic/grades?date=2026-12-14`, {
+      headers: { Cookie: session },
+    })).status,
+    400,
+  );
+  assert.equal(upstream.mock.callCount(), 3);
 });
 
 test('учебный шлюз настраивается только по HTTPS', () => {

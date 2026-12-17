@@ -16,6 +16,7 @@ import {
   mondayIso,
   monthGrid,
   pairNumberFor,
+  weekMondayIso,
 } from '../src/pages/scheduleAgenda.ts';
 
 test('учебные пары распределяются по дням недели и сдвигаются по offset недель', () => {
@@ -55,6 +56,9 @@ test('учебные пары распределяются по дням нед�
   assert.equal(grid.length, 42);
   assert.equal(grid[0]?.iso, '2026-11-30');
   assert.equal(mondayIso('2026-12-15'), '2026-12-14');
+  assert.equal(weekMondayIso(0, new Date(2026, 11, 15)), '2026-12-14');
+  assert.equal(weekMondayIso(1, new Date(2026, 11, 15)), '2026-12-21');
+  assert.equal(weekMondayIso(-1, new Date(2026, 11, 15)), '2026-12-07');
 });
 
 test('по строке аудитории и коду корпуса распознаётся 3D-объект и этаж', () => {

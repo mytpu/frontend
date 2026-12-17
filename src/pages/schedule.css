@@ -224,12 +224,6 @@
   white-space: nowrap;
 }
 
-.agenda__repeat-note {
-  margin-left: auto;
-  color: var(--ink-3);
-  font-size: 12px;
-}
-
 .agenda__find {
   display: flex;
   align-items: center;
@@ -381,8 +375,4 @@
     font-size: 12px;
   }
 
-  .agenda__repeat-note {
-    margin-left: 0;
-    width: 100%;
-  }
 }

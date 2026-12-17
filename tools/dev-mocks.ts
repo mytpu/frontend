@@ -44,11 +44,11 @@ const ACADEMIC_GRADES = [
 ];
 
 const ACADEMIC_ABSENCES = [
-  { subject: 'Программирование', absence: 2, absenceAll: 32 },
-  { subject: 'Математический анализ', absence: 0, absenceAll: 28 },
-  { subject: 'Физика', absence: 4, absenceAll: 24 },
-  { subject: 'Английский язык', absence: 1, absenceAll: 16 },
-  { subject: 'История России', absence: 0, absenceAll: 20 },
+  { subject: 'Программирование', absence: 2, absenceAll: 32, kind: 'Экзамен' },
+  { subject: 'Математический анализ', absence: 0, absenceAll: 28, kind: 'Сессия' },
+  { subject: 'Физика', absence: 4, absenceAll: 24, kind: 'Дифференцированный зачёт' },
+  { subject: 'Английский язык', absence: 1, absenceAll: 16, kind: 'Зачёт' },
+  { subject: 'История России', absence: 0, absenceAll: 20, kind: 'Экзамен' },
 ];
 
 function recentIsoDate(daysAgo: number): string {

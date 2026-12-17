@@ -17,7 +17,7 @@ import { ScheduleDayList } from './ScheduleDayList';
 import { ScheduleSearch } from './ScheduleSearch';
 import { TpuSearch } from './TpuSearch';
 import { WeekCalendarPopover } from './WeekCalendarPopover';
-import { academicToAgenda, shiftIso } from './scheduleAgenda';
+import { academicToAgenda, shiftIso, weekMondayIso } from './scheduleAgenda';
 
 import './schedule.css';
 import './schedule-week.css';
@@ -57,7 +57,8 @@ export function SchedulePage() {
 
   const load = useCallback(() => api.agenda(offset), [offset]);
   const agenda = useAsync(load);
-  const academicSchedule = useAcademic('schedule');
+  const weekStart = useMemo(() => weekMondayIso(offset, now), [offset, now]);
+  const academicSchedule = useAcademic('schedule', 0, false, weekStart);
 
   const academicData =
     academicSchedule.state.status === 'ready' && academicSchedule.state.data.resource === 'schedule'
@@ -65,8 +66,8 @@ export function SchedulePage() {
       : null;
 
   const liveAgenda = useMemo(
-    () => (academicData ? academicToAgenda(academicData.items, offset) : null),
-    [academicData, offset],
+    () => (academicData ? academicToAgenda(academicData.items, offset, now) : null),
+    [academicData, offset, now],
   );
 
   const isAcademicLoading = academicSchedule.state.status === 'loading';
@@ -243,7 +244,6 @@ export function SchedulePage() {
                 {day.weekday}, {day.dateLabel}
               </h2>
               {running ? <Chip tone="ok">идёт</Chip> : null}
-              {isLive && offset !== 0 ? <span className="agenda__repeat-note">по сетке текущей недели</span> : null}
             </header>
 
             <ScheduleDayList

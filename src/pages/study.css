@@ -176,12 +176,34 @@
   transform: rotate(180deg);
 }
 
-.grade-item__name {
+.grade-item__title {
+  display: flex;
   flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--space-2);
+  min-width: 0;
+}
+
+.grade-item__name {
   min-width: 0;
   font-size: 14px;
   font-weight: 600;
+  line-height: 1.35;
   overflow-wrap: anywhere;
+}
+
+.grade-item__kind {
+  flex: none;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
 }
 
 .grade-item__marks {
@@ -269,54 +291,13 @@
   font-size: 12px;
 }
 
-/* ---------- карточки предметов ---------- */
-
-.study__cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: var(--space-3);
-}
-
-.study-card {
+.absence-detail {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--r-tile);
-  background: var(--surface);
+  gap: var(--space-2);
 }
 
-.study-card__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.study-card__title {
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-
-.study-card__value {
-  flex: none;
-  color: var(--ink);
-  font-size: 20px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.study-card__value small {
-  color: var(--ink-3);
-  font-size: 12px;
-  font-weight: 500;
-}
+/* ---------- шкала посещений ---------- */
 
 .study-card__bar {
   height: 8px;
@@ -434,10 +415,6 @@
 
   .study__panel {
     padding: var(--space-4);
-  }
-
-  .study__cards {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .grade-item__toggle {

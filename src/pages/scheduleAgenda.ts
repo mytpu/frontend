@@ -175,6 +175,13 @@ export function mondayIso(iso: string): string {
   return isoDate(date);
 }
 
+/** Понедельник выбранной недели относительно текущей. */
+export function weekMondayIso(offset = 0, now = new Date()): string {
+  const monday = mondayOf(now);
+  monday.setDate(monday.getDate() + offset * 7);
+  return isoDate(monday);
+}
+
 export function shiftIso(iso: string, days: number): string {
   const date = parseIso(iso);
   date.setDate(date.getDate() + days);

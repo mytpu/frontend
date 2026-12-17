@@ -191,7 +191,10 @@ function GradesView({ items }: { items: GradeRow[] }) {
                 <span className="grade-item__chevron" aria-hidden="true">
                   <Icon name="down" size={16} />
                 </span>
-                <span className="grade-item__name">{row.subject}</span>
+                <span className="grade-item__title">
+                  <span className="grade-item__name">{row.subject}</span>
+                  {row.kind ? <span className="grade-item__kind">{row.kind}</span> : null}
+                </span>
                 <span className="grade-item__marks">
                   {(() => {
                     const conversion = convertGrade(row.kind, row.percent);
@@ -252,6 +255,7 @@ function GradesView({ items }: { items: GradeRow[] }) {
 function AbsencesView({ items }: { items: AbsenceRow[] }) {
   const missed = items.reduce((sum, item) => sum + item.absence, 0);
   const withoutMisses = items.filter((item) => item.absence === 0).length;
+  const [open, setOpen] = useState<number | null>(0);
 
   return (
     <>
@@ -271,33 +275,55 @@ function AbsencesView({ items }: { items: AbsenceRow[] }) {
         </div>
       </div>
 
-      <div className="study__cards">
+      <div className="grade-list" aria-label="Посещения по предметам">
         {items.map((row, index) => {
           const percent = row.absenceAll > 0 ? percentOf(row.absence, row.absenceAll) : 0;
           const tone = percent > 20 ? 'low' : percent > 10 ? 'warn' : 'ok';
           return (
-            <article className="study-card" key={`${row.subject}-${index}`}>
-              <div className="study-card__head">
-                <h3 className="study-card__title">{row.subject}</h3>
-                <span className="study-card__value">
-                  {row.absence}
-                  <small> из {row.absenceAll}</small>
-                </span>
-              </div>
-              <div
-                className="study-card__bar"
-                role="progressbar"
-                aria-label={`${row.subject}: пропущено ${row.absence} из ${row.absenceAll}`}
-                aria-valuenow={percent}
-                aria-valuemin={0}
-                aria-valuemax={100}
-              >
-                <span className="study-card__fill" data-tone={tone} style={{ width: `${percent}%` }} />
-              </div>
-              <div className="study-card__foot">
-                <span>пропущено</span>
-                <span>{percent}% занятий</span>
-              </div>
+            <article className="grade-item" data-open={open === index || undefined} key={`${row.subject}-${index}`}>
+              <h3 className="grade-item__heading">
+                <button
+                  className="grade-item__toggle"
+                  type="button"
+                  aria-expanded={open === index}
+                  aria-controls={`absence-panel-${index}`}
+                  onClick={() => setOpen(open === index ? null : index)}
+                >
+                  <span className="grade-item__chevron" aria-hidden="true">
+                    <Icon name="down" size={16} />
+                  </span>
+                  <span className="grade-item__title">
+                    <span className="grade-item__name">{row.subject}</span>
+                    {row.kind ? <span className="grade-item__kind">{row.kind}</span> : null}
+                  </span>
+                  <span className="grade-item__marks">
+                    <span className="grade-item__score">
+                      {row.absence} из {row.absenceAll}
+                    </span>
+                  </span>
+                </button>
+              </h3>
+
+              {open === index ? (
+                <div className="grade-item__body" id={`absence-panel-${index}`}>
+                  <div className="absence-detail">
+                    <div
+                      className="study-card__bar"
+                      role="progressbar"
+                      aria-label={`${row.subject}: пропущено ${row.absence} из ${row.absenceAll}`}
+                      aria-valuenow={percent}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                    >
+                      <span className="study-card__fill" data-tone={tone} style={{ width: `${percent}%` }} />
+                    </div>
+                    <div className="study-card__foot">
+                      <span>пропущено</span>
+                      <span>{percent}% занятий</span>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
             </article>
           );
         })}

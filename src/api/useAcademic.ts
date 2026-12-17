@@ -25,24 +25,24 @@ function failure(error: unknown): State {
 }
 
 /** `preview` — только для проверки макета (`?demo=1`): обычный экран всегда запрашивает API. */
-export function useAcademic(resource: AcademicResource, visit = 0, preview = false) {
+export function useAcademic(resource: AcademicResource, visit = 0, preview = false, date?: string) {
   const { id } = useViewer();
   const [attempt, setAttempt] = useState(0);
   const [snapshot, setSnapshot] = useState<{
-    id: string; resource: AcademicResource; visit: number; attempt: number; preview: boolean; state: State;
+    id: string; resource: AcademicResource; visit: number; attempt: number; preview: boolean; date?: string; state: State;
   }>();
 
   useEffect(() => {
     const request = new AbortController();
     const save = (state: State) => {
-      if (!request.signal.aborted) setSnapshot({ id, resource, visit, attempt, preview, state });
+      if (!request.signal.aborted) setSnapshot({ id, resource, visit, attempt, preview, date, state });
     };
     const previewData = preview ? previewAcademic(resource) : null;
     if (previewData) {
       save({ status: 'ready', data: previewData });
       return () => request.abort();
     }
-    void loadAcademic(resource, request.signal).then((data) => {
+    void loadAcademic(resource, request.signal, date).then((data) => {
       save(data ? { status: 'ready', data } : { status: 'absent' });
     }).catch((error: unknown) => {
       if (request.signal.aborted) return;
@@ -52,10 +52,10 @@ export function useAcademic(resource: AcademicResource, visit = 0, preview = fal
       save(failure(error));
     });
     return () => request.abort();
-  }, [id, resource, visit, attempt, preview]);
+  }, [id, resource, visit, attempt, preview, date]);
 
   const state: State = snapshot?.id === id && snapshot.resource === resource &&
-    snapshot.visit === visit && snapshot.attempt === attempt && snapshot.preview === preview
+    snapshot.visit === visit && snapshot.attempt === attempt && snapshot.preview === preview && snapshot.date === date
     ? snapshot.state
     : { status: 'loading' };
   return { state, reload: () => setAttempt((value) => value + 1) };
