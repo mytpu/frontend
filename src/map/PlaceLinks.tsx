@@ -8,10 +8,11 @@ interface PlaceLinksProps {
   id: string | null;
   /** Если маршрут уже строится, карта корпуса предлагает ссылку на переход от первого корпуса. */
   routeFrom?: string | null;
+  onMap?: () => void;
 }
 
-/** Адрес корпуса и выходы в 2ГИС и Яндекс Карты: маршрут строится в одно нажатие. */
-export function PlaceLinks({ id, routeFrom = null }: PlaceLinksProps) {
+/** Адрес корпуса и выходы в 3D-карту, 2ГИС и Яндекс Карты: маршрут строится в одно нажатие. */
+export function PlaceLinks({ id, routeFrom = null, onMap }: PlaceLinksProps) {
   const building = buildingById(id);
   const links = mapLinks(id);
   if (!building || !links) return null;
@@ -27,6 +28,16 @@ export function PlaceLinks({ id, routeFrom = null }: PlaceLinksProps) {
       </span>
 
       <span className="place__links">
+        {onMap ? (
+          <button
+            className="place__link place__link--map"
+            type="button"
+            onClick={onMap}
+            aria-label={`Открыть ${building.title} на 3D-карте`}
+          >
+            3D-карта
+          </button>
+        ) : null}
         {from && tgisRoute ? (
           <a
             className="place__link place__link--route"

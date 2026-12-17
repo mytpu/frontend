@@ -103,7 +103,6 @@ export function ScheduleDayList({ day, running, onOpenRoom, onTeacher }: Schedul
                     {group.pairs.length === 2 ? 'сдвоенная пара' : `${group.pairs.length} пары одновременно`}
                   </span>
                 ) : null}
-
                 {group.pairs.map((pair) => {
                   const buildingId = pairBuildingId(pair);
                   const place = buildingLabel(pair, buildingId);
@@ -143,7 +142,7 @@ export function ScheduleDayList({ day, running, onOpenRoom, onTeacher }: Schedul
                         </span>
                       ) : null}
 
-                      <PlaceLinks id={buildingId} />
+                      <PlaceLinks id={buildingId} onMap={buildingId ? () => onOpenRoom(pair) : undefined} />
                     </span>
                   );
                 })}
