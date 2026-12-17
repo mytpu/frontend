@@ -3,6 +3,82 @@ import type { AgendaData, Pair, ScheduleDay } from '../api/types.ts';
 
 type AcademicScheduleItem = Extract<AcademicData, { resource: 'schedule' }>['items'][number];
 
+/** Звонковая сетка ТПУ: номер пары определяется по времени начала, поэтому не зависит от порядка записей. */
+export const PAIR_SLOTS = [
+  { number: 1, start: '08:30', end: '10:05' },
+  { number: 2, start: '10:25', end: '12:00' },
+  { number: 3, start: '12:40', end: '14:15' },
+  { number: 4, start: '14:35', end: '16:10' },
+  { number: 5, start: '16:30', end: '18:05' },
+  { number: 6, start: '18:25', end: '20:00' },
+  { number: 7, start: '20:20', end: '21:55' },
+] as const;
+
+const SLOT_BY_START = new Map<string, (typeof PAIR_SLOTS)[number]>(
+  PAIR_SLOTS.map((slot) => [slot.start, slot]),
+);
+
+/** Номер пары по звонковой сетке ТПУ; у нестандартного времени номера нет. */
+export function pairNumberFor(start: string): number | null {
+  return SLOT_BY_START.get(start)?.number ?? null;
+}
+
+export interface ScheduleGroup {
+  id: string;
+  start: string;
+  end: string;
+  number: number | null;
+  pairs: Pair[];
+}
+
+export type ScheduleGap =
+  | { kind: 'break'; minutes: number }
+  | { kind: 'window'; numbers: number[]; minutes: number };
+
+/**
+ * Собирает пары в слоты по времени. Несколько дисциплин в один слот — это сдвоенная пара:
+ * отдельной строкой её показывать нельзя, иначе перемена между ней и следующей парой станет отрицательной.
+ */
+export function groupSchedule(pairs: Pair[]): ScheduleGroup[] {
+  const groups: ScheduleGroup[] = [];
+  const sorted = [...pairs].sort(
+    (left, right) => left.start.localeCompare(right.start) || left.end.localeCompare(right.end),
+  );
+
+  for (const pair of sorted) {
+    const last = groups.at(-1);
+    if (last && last.start === pair.start && last.end === pair.end) {
+      last.pairs.push(pair);
+      continue;
+    }
+    groups.push({
+      id: `${pair.start}-${pair.end}`,
+      start: pair.start,
+      end: pair.end,
+      number: pairNumberFor(pair.start),
+      pairs: [pair],
+    });
+  }
+  return groups;
+}
+
+function clockMinutes(value: string): number {
+  const [hours, minutes] = value.split(':').map(Number);
+  return hours * 60 + minutes;
+}
+
+/** Перемена или окно между соседними слотами. Перерыв никогда не бывает отрицательным. */
+export function gapBetweenGroups(previous: ScheduleGroup, next: ScheduleGroup): ScheduleGap | null {
+  const minutes = Math.max(0, clockMinutes(next.start) - clockMinutes(previous.end));
+  const numbers = previous.number !== null && next.number !== null
+    ? PAIR_SLOTS.filter((slot) => slot.number > previous.number! && slot.number < next.number!).map((slot) => slot.number)
+    : [];
+
+  if (numbers.length > 0) return { kind: 'window', numbers, minutes };
+  if (minutes > 0) return { kind: 'break', minutes };
+  return null;
+}
+
 const WEEKDAYS = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
 const MONTHS = [
   'января',

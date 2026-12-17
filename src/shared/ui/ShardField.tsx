@@ -105,7 +105,6 @@ export function ShardField() {
         held.vy *= MAX_RELEASE_SPEED / speed;
       }
       shards.grabbed = null;
-      canvas.classList.remove('shard-field--drag');
       document.body.classList.remove('is-shard-dragging');
     };
 
@@ -121,7 +120,6 @@ export function ShardField() {
       pointer.x = event.clientX;
       pointer.y = event.clientY;
       pointer.inside = true;
-      canvas.classList.add('shard-field--drag');
       document.body.classList.add('is-shard-dragging');
     };
 

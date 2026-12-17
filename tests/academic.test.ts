@@ -6,13 +6,28 @@ import type { ViteDevServer } from 'vite';
 
 import { academicProxy } from '../tools/academic-proxy.ts';
 import { loadAcademic } from '../src/api/academic.ts';
+import { convertGrade } from '../src/pages/gradeConversion.ts';
 
 test('клиент различает реальные и демонстрационные учебные данные', async (t) => {
   const items = [{ subject: 'Алгебра', score: 72, maxScore: 100 }];
+  const absences = [{ subject: 'Математика', absence: 2, absenceAll: 28 }];
   let source = 'tpu';
-  t.mock.method(globalThis, 'fetch', async () => Response.json({ source, items }));
+  let invalidAbsence = false;
+  t.mock.method(globalThis, 'fetch', async (url: string | URL) => {
+    if (String(url).endsWith('/absences')) {
+      return Response.json({
+        source: 'tpu',
+        items: invalidAbsence ? [{ subject: 'Математика', absence: -1, absenceAll: 28 }] : absences,
+      });
+    }
+    return Response.json({ source, items });
+  });
   const signal = new AbortController().signal;
   assert.deepEqual(await loadAcademic('grades', signal), { resource: 'grades', source: 'tpu', items });
+  assert.deepEqual(await loadAcademic('absences', signal), { resource: 'absences', source: 'tpu', items: absences });
+  invalidAbsence = true;
+  await assert.rejects(loadAcademic('absences', signal));
+  invalidAbsence = false;
   source = 'mock';
   assert.deepEqual(await loadAcademic('grades', signal), { resource: 'grades', source: 'mock', items });
   source = 'other';
@@ -30,9 +45,16 @@ test('учебный маршрут использует ключ приложе
     const headers = new Headers(options.headers);
     assert.equal(headers.get('Authorization'), 'Bearer local-demo-key');
     assert.equal(headers.get('Cookie'), session);
-    assert.deepEqual(JSON.parse(options.body as string).params, {
-      name: 'academic_read', arguments: { resource: 'schedule' },
-    });
+    const params = JSON.parse(options.body as string).params;
+    if (params.arguments.resource === 'absences') {
+      return Response.json({
+        result: {
+          isError: false,
+          structuredContent: { source: 'tpu', items: [{ subject: 'Математика', absence: 2, absenceAll: 28 }] },
+        },
+      });
+    }
+    assert.deepEqual(params, { name: 'academic_read', arguments: { resource: 'schedule' } });
     return Response.json({ result: { isError: true, structuredContent: { error: 'session_application_mismatch' } } });
   });
   const server = createServer();
@@ -55,8 +77,29 @@ test('учебный маршрут использует ключ приложе
   assert.equal(response.headers.get('Cache-Control'), 'no-store');
   assert.deepEqual(await response.json(), { error: 'session_application_mismatch' });
   assert.equal(upstream.mock.callCount(), 1);
+
+  const absences = await fetcher(`http://127.0.0.1:${address.port}/api/ai/academic/absences`, {
+    headers: { Cookie: session },
+  });
+  assert.equal(absences.status, 200);
+  assert.deepEqual(await absences.json(), {
+    source: 'tpu',
+    items: [{ subject: 'Математика', absence: 2, absenceAll: 28 }],
+  });
+  assert.equal(upstream.mock.callCount(), 2);
 });
 
 test('учебный шлюз настраивается только по HTTPS', () => {
   assert.throws(() => academicProxy('http://127.0.0.1', 'local-demo-key', 'http://localhost:5173'), /HTTPS/);
+});
+
+test('баллы переводятся в зачёт и оценку по типу дисциплины', () => {
+  assert.equal(convertGrade('Зачёт', 55)?.label, 'Зачёт');
+  assert.equal(convertGrade('Зачёт', 54)?.label, 'Не зачтено');
+  assert.equal(convertGrade('Дифференцированный зачёт', 55)?.label, '3');
+  assert.equal(convertGrade('Дифференцированный зачёт', 70)?.label, '4');
+  assert.equal(convertGrade('Экзамен', 90)?.label, '5');
+  assert.equal(convertGrade('Сессия', 89)?.label, '4');
+  assert.equal(convertGrade('Экзамен', 54)?.label, 'Не аттестован');
+  assert.equal(convertGrade(undefined, 90), null);
 });

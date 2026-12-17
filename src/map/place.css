@@ -50,6 +50,11 @@
   color: var(--accent);
 }
 
+.place__link--route {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
 @media (max-width: 640px) {
   .place__link {
     padding: 4px 9px;

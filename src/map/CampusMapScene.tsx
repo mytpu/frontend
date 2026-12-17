@@ -8,7 +8,7 @@ import type { CampusSceneApi } from './scene';
 interface CampusMapSceneProps {
   focus: string | null;
   route: [string, string] | null;
-  onPick: (id: string | null) => void;
+  onPick: (id: string | null, shiftKey: boolean) => void;
 }
 
 /** Обёртка над three.js: сцена создаётся один раз, дальше её настраивают пропсы. */
@@ -29,7 +29,7 @@ export function CampusMapScene({ focus, route, onPick }: CampusMapSceneProps) {
     if (!element) return;
 
     const scene = createCampusScene(element, {
-      onPick: (id) => pick.current(id),
+      onPick: (id, shiftKey) => pick.current(id, shiftKey),
       onReady: () => setReady(true),
       onError: (message) => setError(message),
     });

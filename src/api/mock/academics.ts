@@ -1,0 +1,24 @@
+import type { AcademicData, AcademicResource } from '../academic';
+
+/* Макет для проверки вёрстки оценок и посещений. Включается только явным `?demo=1`,
+   обычные экраны всегда показывают ответ API или честное пустое состояние. */
+
+const GRADES = [
+  { subject: 'Математика 3.3 для ИТ', score: 86, maxScore: 100, kind: 'Экзамен' },
+  { subject: 'Физика 2.8 для ИТ', score: 74, maxScore: 100, kind: 'Зачёт' },
+  { subject: 'Программирование мобильных приложений', score: 92, maxScore: 100, kind: 'Сессия' },
+  { subject: 'Элективные дисциплины по физической культуре и спорту', score: 68, maxScore: 100, kind: 'Дифференцированный зачёт' },
+];
+
+const ABSENCES = [
+  { subject: 'Математика 3.3 для ИТ', absence: 2, absenceAll: 28 },
+  { subject: 'Физика 2.8 для ИТ', absence: 0, absenceAll: 24 },
+  { subject: 'Программирование мобильных приложений', absence: 4, absenceAll: 32 },
+  { subject: 'Элективные дисциплины по физической культуре и спорту', absence: 1, absenceAll: 16 },
+];
+
+export function previewAcademic(resource: AcademicResource): AcademicData | null {
+  if (resource === 'grades') return { resource, source: 'mock', items: GRADES };
+  if (resource === 'absences') return { resource, source: 'mock', items: ABSENCES };
+  return null;
+}

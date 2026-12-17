@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 
 import { SessionGate } from '@/auth/SessionGate';
 import { CampusMapPage } from '@/map/CampusMapPage';
+import { AcademicsPage } from '@/pages/AcademicsPage';
 import { AssistantPage } from '@/pages/AssistantPage';
 import { HomePage } from '@/pages/HomePage';
 import { ProfilePage } from '@/pages/ProfilePage';
@@ -23,6 +24,7 @@ export function App() {
               <Route index element={<HomePage />} />
               <Route path="assistant" element={<AssistantPage />} />
               <Route path="schedule" element={<SchedulePage />} />
+              <Route path="academics" element={<AcademicsPage />} />
               <Route path="map" element={<CampusMapPage />} />
               <Route path="services" element={<ServicesPage />} />
               <Route path="profile" element={<ProfilePage />} />

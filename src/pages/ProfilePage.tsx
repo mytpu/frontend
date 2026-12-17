@@ -115,11 +115,24 @@ export function ProfilePage() {
 }
 
 function StudentCard({ student }: { student: Viewer }) {
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const showPhoto = Boolean(student.photo) && !photoFailed;
+
   return (
     <section className="me">
-      <span className="me__avatar" aria-hidden="true">
-        {initials(student.name)}
-      </span>
+      {showPhoto ? (
+        <img
+          className="me__avatar me__photo"
+          src={student.photo ?? ''}
+          alt=""
+          referrerPolicy="no-referrer"
+          onError={() => setPhotoFailed(true)}
+        />
+      ) : (
+        <span className="me__avatar" aria-hidden="true">
+          {initials(student.name)}
+        </span>
+      )}
 
       <div className="me__text">
         <p className="me__name">

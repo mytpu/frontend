@@ -1,5 +1,11 @@
 /* Расписание: полоса дат и список выбранного дня. */
 
+.schedule-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
 .agenda {
   display: flex;
   flex-direction: column;

@@ -20,9 +20,16 @@ export const SERVICES: Service[] = [
   },
   {
     id: 'moodle',
-    title: 'Moodle',
-    subtitle: 'Курсы, задания, дедлайны',
+    title: 'LMS',
+    subtitle: 'Moodle: курсы, задания, дедлайны',
     url: 'https://lms.tpu.ru',
+    via: 'link',
+  },
+  {
+    id: 'codelab',
+    title: 'CodeLab',
+    subtitle: 'Онлайн-курсы и практика программирования',
+    url: 'https://codelab.tpu.ru',
     via: 'link',
   },
   {

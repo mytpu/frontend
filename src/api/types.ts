@@ -1,7 +1,7 @@
 /* Контракты данных «Мой ТПУ». Экраны знают только эти типы и не знают, откуда пришли поля:
    сегодня — демо-слой, завтра — шлюз. */
 
-export type ServiceId = 'lk' | 'rasp' | 'moodle' | 'mail' | 'help' | 'docs';
+export type ServiceId = 'lk' | 'rasp' | 'moodle' | 'codelab' | 'mail' | 'help' | 'docs';
 
 export type PairKind = 'лекция' | 'практика' | 'лабораторная';
 

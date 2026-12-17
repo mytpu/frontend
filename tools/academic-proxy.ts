@@ -5,7 +5,7 @@ import { ACADEMIC_ENDPOINT } from '../src/api/academic.ts';
 
 const SESSION_COOKIE = '__Host-mytpu_session';
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
-const RESOURCES = new Set(['schedule', 'attendance', 'grades']);
+const RESOURCES = new Set(['schedule', 'attendance', 'grades', 'absences']);
 const UPSTREAM_ERRORS = new Map([
   ['session_required', 401],
   ['academic_access_denied', 403],
@@ -124,8 +124,12 @@ export function academicProxy(gateway: string | undefined, key: string | undefin
           const envelope = await upstream.json() as AcademicEnvelope | null;
           const result = envelope?.result;
           const content = result?.structuredContent;
-          if (result?.isError === false && content?.source === 'mock' && Array.isArray(content.items)) {
-            reply(response, 200, { source: 'mock', items: content.items });
+          if (
+            result?.isError === false &&
+            (content?.source === 'mock' || content?.source === 'tpu') &&
+            Array.isArray(content.items)
+          ) {
+            reply(response, 200, { source: content.source, items: content.items });
             return;
           }
           const error = result?.isError === true ? content?.error : undefined;

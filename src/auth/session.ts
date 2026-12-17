@@ -4,6 +4,8 @@ export interface Viewer {
   id: string;
   name: string;
   email: string;
+  /** Фото из профиля ТПУ, если API начнёт его отдавать; иначе показываем инициалы. */
+  photo?: string | null;
 }
 
 export const ViewerContext = createContext<Viewer | null>(null);

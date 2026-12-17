@@ -1,9 +1,17 @@
 /* Переписка помощника: сообщения, продолжение диалога, поле ввода. */
 
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
 .thread {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  min-width: 0;
 }
 
 .msg {
@@ -14,7 +22,7 @@
 
 .msg--user {
   align-self: flex-end;
-  max-width: 78%;
+  max-width: min(720px, 70%);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--r-card) var(--r-card) 4px var(--r-card);
   background: var(--accent);
@@ -22,6 +30,10 @@
 }
 
 .msg--assistant {
+  align-self: flex-start;
+  width: fit-content;
+  min-width: 0;
+  max-width: min(720px, 72%);
   padding: var(--space-4) var(--space-5);
   border: 1px solid var(--line-tile);
   border-radius: var(--r-card) var(--r-card) var(--r-card) 4px;
@@ -83,10 +95,13 @@
 }
 
 .follow {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-2);
+  padding: 0 2px;
 }
 
 .follow__label {
@@ -178,6 +193,8 @@
   }
 
   .msg--assistant {
+    width: auto;
+    max-width: 100%;
     padding: var(--space-3) var(--space-4);
   }
 
@@ -203,4 +220,3 @@
     flex-wrap: wrap;
   }
 }
-
