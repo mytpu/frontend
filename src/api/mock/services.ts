@@ -28,7 +28,7 @@ export const SERVICES: Service[] = [
   {
     id: 'codelab',
     title: 'CodeLab',
-    subtitle: 'Онлайн-курсы и практика программирования',
+    subtitle: 'Единый Git в сети Политеха',
     url: 'https://codelab.tpu.ru',
     via: 'link',
   },
@@ -49,7 +49,7 @@ export const SERVICES: Service[] = [
   {
     id: 'docs',
     title: 'Инструкции',
-    subtitle: 'devdocs.tpu.ru и справочные статьи',
+    subtitle: 'База знаний Политеха',
     url: 'https://devdocs.tpu.ru',
     via: 'gateway',
   },

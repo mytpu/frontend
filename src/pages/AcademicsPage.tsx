@@ -82,7 +82,7 @@ export function AcademicsPage() {
 
         {preview ? (
           <p className="study__note">
-            Включён режим проверки дизайна. Без <code>?demo=1</code> экран показывает только ответ API.
+            Включён режим проверки дизайна: данные взяты из макета.
           </p>
         ) : null}
 
@@ -112,7 +112,7 @@ export function AcademicsPage() {
             <EmptyStudy
               icon={tab === 'grades' ? 'book' : 'calendar'}
               title={tab === 'grades' ? 'Оценок пока нет' : 'Пропусков пока нет'}
-              text="API пока не вернул записи. Демо-значения сюда не подставляются — экран останется пустым до появления настоящих данных."
+              text="API пока не вернул записи. Как только они появятся, экран заполнится автоматически."
             />
           ) : null}
           {state.status === 'ready' && state.data.items.length > 0 && state.data.resource === 'grades' ? (

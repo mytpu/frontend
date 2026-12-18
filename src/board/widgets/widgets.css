@@ -82,6 +82,41 @@
   font-size: 12px;
 }
 
+.row__when {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 1px;
+  width: 58px;
+  color: var(--ink-3);
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.row__pair-num {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.row__time {
+  white-space: nowrap;
+}
+
+.row__pair {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.row--gap {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.row--gap:hover {
+  background: transparent;
+}
+
 /* ---------- расписание: идущая пара и аудитория ---------- */
 
 .now {
