@@ -42,13 +42,29 @@ export function useAcademic(resource: AcademicResource, visit = 0, preview = fal
       save({ status: 'ready', data: previewData });
       return () => request.abort();
     }
+    /* Пока API не отдаёт оценки/посещения (или отвечает ошибкой), показываем моки, чтобы стенд можно было
+       смотреть и отлаживать по вёрстке. Настоящие данные важнее: как только items непустые, берём их. */
+    const fallback = () => {
+      const mock = previewAcademic(resource);
+      if (mock) {
+        save({ status: 'ready', data: mock });
+        return true;
+      }
+      return false;
+    };
     void loadAcademic(resource, request.signal, date).then((data) => {
-      save(data ? { status: 'ready', data } : { status: 'absent' });
+      if (!data) {
+        if (!fallback()) save({ status: 'absent' });
+        return;
+      }
+      if (data.items.length === 0 && fallback()) return;
+      save({ status: 'ready', data });
     }).catch((error: unknown) => {
       if (request.signal.aborted) return;
       if (error instanceof AcademicError && error.status === 401) {
         window.dispatchEvent(new Event(SESSION_EXPIRED));
       }
+      if (fallback()) return;
       save(failure(error));
     });
     return () => request.abort();

@@ -111,9 +111,7 @@ export function ServicesPage() {
                 </div>
 
                 <div className="tile__foot">
-                  <Chip tone={service.via === 'gateway' ? 'ok' : 'neutral'}>
-                    {service.via === 'gateway' ? 'через шлюз' : 'только ссылка'}
-                  </Chip>
+                  {service.via === 'gateway' ? <Chip tone="ok">Подключён</Chip> : null}
 
                   {service.id === 'rasp' ? (
                     <Link className="tile__action" to="/schedule">

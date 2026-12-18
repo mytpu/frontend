@@ -1,11 +1,13 @@
+import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 
-import { academicWeekdays, type AcademicData } from '@/api/academic';
+import { type AcademicData } from '@/api/academic';
 import { useAcademic } from '@/api/useAcademic';
 import { minutesSinceMidnight, useNow } from '@/shared/lib/useNow';
 import { Card, Chip, ErrorBlock, Skeleton } from '@/shared/ui/Card';
 
 import { buildingById, buildingHref, buildingIdFromRoom, buildingIdOfNumber } from '@/map/buildings';
+import { academicToAgenda, gapBetweenGroups, groupSchedule } from '@/pages/scheduleAgenda';
 
 import { rowsFor, type WidgetCols, type WidgetRows } from '../boardStore';
 import { demoBuildingOfRoom } from './roomBuilding';
@@ -52,16 +54,15 @@ export function AcademicWidget({ resource, cols, rows }: AcademicWidgetProps) {
 /** Сегодняшние пары по учебным данным: идущая пара, минуты до конца и вход на карту из аудитории. */
 function Schedule({ data, limit }: { data: ScheduleData; limit: number }) {
   const now = useNow();
-  const weekday = academicWeekdays[(now.getDay() + 6) % 7];
   const minutes = minutesSinceMidnight(now);
-  const pairs = data.items
-    .filter((row) => row.dayOfWeek === weekday)
-    .sort((left, right) => left.start.localeCompare(right.start));
+  const today = academicToAgenda(data.items, 0, now).days.find((day) => day.isToday);
+  const pairs = today?.pairs ?? [];
   const running = pairs.find(
     (row) => minutes >= minutesSinceMidnight(row.start) && minutes < minutesSinceMidnight(row.end),
   );
 
   if (pairs.length === 0) return <p className="widget__empty">Сегодня пар нет</p>;
+  const groups = groupSchedule(pairs).slice(0, limit);
 
   return (
     <>
@@ -81,24 +82,61 @@ function Schedule({ data, limit }: { data: ScheduleData; limit: number }) {
       ) : null}
 
       <ul className="rows">
-        {pairs.slice(0, limit).map((row, index) => {
-          const state = row === running ? 'now' : minutes >= minutesSinceMidnight(row.end) ? 'past' : 'next';
+        {groups.map((group, index) => {
+          const previous = index > 0 ? groups[index - 1] : null;
+          const gap = previous ? gapBetweenGroups(previous, group) : null;
+          const isRunning = group.pairs.some((pair) => pair.id === running?.id);
+          const state = isRunning ? 'now' : minutes >= minutesSinceMidnight(group.end) ? 'past' : 'next';
           return (
-            <li className="row" data-state={state} key={`${row.start}-${index}`}>
-              <span className="row__body">
-                <span className="row__title">{row.subject}</span>
-                <span className="row__meta">
-                  {row.start}–{row.end}
-                  {row.room ? (
-                    <>
-                      {' · '}
-                      <RoomLink room={row.room} buildingName={row.building} demo={data.source === 'mock'} />
-                    </>
-                  ) : null}
+            <Fragment key={group.id}>
+              {gap?.kind === 'window' ? (
+                <li className="row row--gap">
+                  <span className="row__body">
+                    <span className="row__meta">
+                      Окно · {gap.numbers.length === 1 ? `Свободна пара № ${gap.numbers[0]}` : `Свободны пары № ${gap.numbers[0]}–${gap.numbers.at(-1)}`}
+                    </span>
+                  </span>
+                </li>
+              ) : gap?.kind === 'break' ? (
+                <li className="row row--gap">
+                  <span className="row__body">
+                    <span className="row__meta">перемена {gap.minutes} мин</span>
+                  </span>
+                </li>
+              ) : null}
+              <li className="row" data-state={state}>
+                <span className="row__when">
+                  {group.number !== null ? <span className="row__pair-num">{group.number} пара</span> : null}
+                  <span className="row__time">
+                    {group.start}–{group.end}
+                  </span>
                 </span>
-              </span>
-              {state === 'now' ? <Chip tone="ok">идёт</Chip> : null}
-            </li>
+                <span className="row__body">
+                  {group.pairs.length > 1 ? (
+                    <span className="row__meta">
+                      {group.pairs.length === 2 ? 'сдвоенная пара' : `${group.pairs.length} пары одновременно`}
+                    </span>
+                  ) : null}
+                  {group.pairs.map((pair) => (
+                    <span className="row__pair" key={pair.id}>
+                      <span className="row__title">{pair.subject}</span>
+                      {pair.kind || pair.teacher || pair.room || pair.building ? (
+                        <span className="row__meta">
+                          {[pair.kind, pair.teacher].filter(Boolean).join(' · ')}
+                          {pair.kind || pair.teacher ? (pair.room || pair.building ? ' · ' : '') : null}
+                          {pair.room ? (
+                            <RoomLink room={pair.room} buildingName={pair.building} demo={data.source === 'mock'} />
+                          ) : pair.building ? (
+                            buildingById(buildingIdOfNumber(pair.building))?.title ?? pair.building
+                          ) : null}
+                        </span>
+                      ) : null}
+                    </span>
+                  ))}
+                </span>
+                {isRunning ? <Chip tone="ok">идёт</Chip> : null}
+              </li>
+            </Fragment>
           );
         })}
       </ul>

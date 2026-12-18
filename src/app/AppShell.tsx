@@ -22,6 +22,7 @@ export function AppShell() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [readIds, setReadIds] = useState<string[]>([]);
+  const [photoFailed, setPhotoFailed] = useState(false);
 
   const me = useViewer();
   const notifications = useAsync(api.notifications);
@@ -189,7 +190,11 @@ export function AppShell() {
 
           <NavLink className="rail__me" to="/profile">
             <span className="avatar" aria-hidden="true">
-              {initials(me.name)}
+              {me.photo && !photoFailed ? (
+                <img src={me.photo} alt="" referrerPolicy="no-referrer" onError={() => setPhotoFailed(true)} />
+              ) : (
+                initials(me.name)
+              )}
             </span>
             <span className="rail__who">
               <span className="rail__name">{me.name}</span>
