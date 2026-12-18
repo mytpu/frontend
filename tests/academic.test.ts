@@ -6,7 +6,7 @@ import type { ViteDevServer } from 'vite';
 
 import { academicProxy } from '../tools/academic-proxy.ts';
 import { loadAcademic } from '../src/api/academic.ts';
-import { convertGrade } from '../src/pages/gradeConversion.ts';
+import { convertGrade, shortKind } from '../src/pages/gradeConversion.ts';
 
 test('клиент различает реальные и демонстрационные учебные данные', async (t) => {
   const items = [{ subject: 'Алгебра', score: 72, maxScore: 100 }];
@@ -65,6 +65,17 @@ test('посещения принимают необязательный вид 
     source: 'tpu',
     items: [{ subject: 'Математика', absence: 2, absenceAll: 28, kind: 'Экзамен' }],
   });
+});
+
+test('оценки без баллов допустимы, а длинный вид контроля сокращается', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => Response.json({
+    source: 'tpu',
+    items: [{ subject: 'Математика', kind: 'Дифференцированный зачёт' }, { subject: 'Физика' }],
+  }));
+  const data = await loadAcademic('grades', new AbortController().signal);
+  assert.equal(data?.items.length, 2);
+  assert.equal(shortKind('Дифференцированный зачёт'), 'Диф. зачёт');
+  assert.equal(shortKind('Экзамен'), 'Экзамен');
 });
 
 test('учебный маршрут использует ключ приложения и отдельную сессию', async (t) => {

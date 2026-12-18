@@ -161,11 +161,14 @@ function RoomLink({ room, buildingName, demo }: { room: string; buildingName?: s
 
 /** Оценки: средний результат и шкала по предметам вместо голого списка баллов. */
 function Grades({ data, limit }: { data: GradesData; limit: number }) {
-  if (data.items.length === 0) return <p className="widget__empty">Оценок пока нет</p>;
+  type Scored = GradesData['items'][number] & { score: number; maxScore: number };
+  const scored = data.items.filter((row): row is Scored =>
+    typeof row.score === 'number' && typeof row.maxScore === 'number' && row.maxScore > 0);
+  if (scored.length === 0) return <p className="widget__empty">Оценок пока нет</p>;
 
   const percentOf = (score: number, maxScore: number) => Math.round((score / maxScore) * 100);
   const average = Math.round(
-    data.items.reduce((sum, row) => sum + percentOf(row.score, row.maxScore), 0) / data.items.length,
+    scored.reduce((sum, row) => sum + percentOf(row.score, row.maxScore), 0) / scored.length,
   );
 
   return (
@@ -176,7 +179,7 @@ function Grades({ data, limit }: { data: GradesData; limit: number }) {
       </p>
 
       <ul className="rows">
-        {data.items.slice(0, limit).map((row, index) => {
+        {scored.slice(0, limit).map((row, index) => {
           const percent = percentOf(row.score, row.maxScore);
           return (
             <li className="row" key={`${row.subject}-${index}`}>
