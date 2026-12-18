@@ -8,7 +8,7 @@ import { Icon } from '@/shared/ui/Icon';
 import type { IconName } from '@/shared/ui/Icon';
 import { PageHeader } from '@/shared/ui/PageHeader';
 
-import { convertGrade } from './gradeConversion';
+import { convertGrade, shortKind } from './gradeConversion';
 import './study.css';
 
 type StudyTab = 'grades' | 'absences';
@@ -193,7 +193,7 @@ function GradesView({ items }: { items: GradeRow[] }) {
                 </span>
                 <span className="grade-item__title">
                   <span className="grade-item__name">{row.subject}</span>
-                  {row.kind ? <span className="grade-item__kind">{row.kind}</span> : null}
+                  {row.kind ? <span className="grade-item__kind">{shortKind(row.kind)}</span> : null}
                 </span>
                 <span className="grade-item__marks">
                   {(() => {
@@ -215,8 +215,9 @@ function GradesView({ items }: { items: GradeRow[] }) {
               </button>
             </h3>
 
-            {open === index ? (
-              <div className="grade-item__body" id={`grade-panel-${index}`}>
+            <div className="grade-item__drawer" aria-hidden={open !== index}>
+              <div className="grade-item__drawer-inner">
+                <div className="grade-item__body" id={`grade-panel-${index}`}>
                 <div className="grade-table-wrap">
                   <table className="grade-table">
                     <thead>
@@ -241,10 +242,11 @@ function GradesView({ items }: { items: GradeRow[] }) {
                 </div>
                 <p className="grade-item__note">
                   {row.percent}% от максимума
-                  {row.kind ? ` · ${row.kind}` : ''}
+                  {row.kind ? ` · ${shortKind(row.kind)}` : ''}
                 </p>
+                </div>
               </div>
-            ) : null}
+            </div>
           </article>
         ))}
       </div>
@@ -254,7 +256,7 @@ function GradesView({ items }: { items: GradeRow[] }) {
 
 function AbsencesView({ items }: { items: AbsenceRow[] }) {
   const missed = items.reduce((sum, item) => sum + item.absence, 0);
-  const withoutMisses = items.filter((item) => item.absence === 0).length;
+  const total = items.reduce((sum, item) => sum + item.absenceAll, 0);
   const [open, setOpen] = useState<number | null>(0);
 
   return (
@@ -262,16 +264,8 @@ function AbsencesView({ items }: { items: AbsenceRow[] }) {
       <div className="study-summary" aria-label="Сводка по посещениям">
         <div className="study-summary__item study-summary__item--lead">
           <span className="study-summary__label">Пропущено</span>
-          <strong className="study-summary__value">{missed}</strong>
-        </div>
-        <div className="study-summary__item">
-          <span className="study-summary__label">Предметов</span>
-          <strong className="study-summary__value">{items.length}</strong>
-        </div>
-        <div className="study-summary__item">
-          <span className="study-summary__label">Без пропусков</span>
-          <strong className="study-summary__value">{withoutMisses}</strong>
-          <span className="study-summary__hint">из {items.length}</span>
+          <strong className="study-summary__value">{missed} из {total}</strong>
+          <span className="study-summary__hint">часов занятий</span>
         </div>
       </div>
 
@@ -294,7 +288,7 @@ function AbsencesView({ items }: { items: AbsenceRow[] }) {
                   </span>
                   <span className="grade-item__title">
                     <span className="grade-item__name">{row.subject}</span>
-                    {row.kind ? <span className="grade-item__kind">{row.kind}</span> : null}
+                    {row.kind ? <span className="grade-item__kind">{shortKind(row.kind)}</span> : null}
                   </span>
                   <span className="grade-item__marks">
                     <span className="grade-item__score">
@@ -304,8 +298,9 @@ function AbsencesView({ items }: { items: AbsenceRow[] }) {
                 </button>
               </h3>
 
-              {open === index ? (
-                <div className="grade-item__body" id={`absence-panel-${index}`}>
+              <div className="grade-item__drawer" aria-hidden={open !== index}>
+                <div className="grade-item__drawer-inner">
+                  <div className="grade-item__body" id={`absence-panel-${index}`}>
                   <div className="absence-detail">
                     <div
                       className="study-card__bar"
@@ -322,8 +317,9 @@ function AbsencesView({ items }: { items: AbsenceRow[] }) {
                       <span>{percent}% занятий</span>
                     </div>
                   </div>
+                  </div>
                 </div>
-              ) : null}
+              </div>
             </article>
           );
         })}

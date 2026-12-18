@@ -245,7 +245,23 @@
 }
 
 .grade-item__body {
-  padding: 0 var(--space-4) var(--space-4);
+  /* отступ под текст названия: содержимое шторки не липнет к шеврону и краю карточки */
+  padding: 0 var(--space-4) var(--space-4) calc(var(--space-4) + 22px + var(--space-2));
+}
+
+.grade-item__drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 240ms var(--ease);
+}
+
+.grade-item[data-open] .grade-item__drawer {
+  grid-template-rows: 1fr;
+}
+
+.grade-item__drawer-inner {
+  min-height: 0;
+  overflow: hidden;
 }
 
 .grade-table-wrap {
@@ -422,6 +438,12 @@
   }
 
   .grade-item__body {
-    padding: 0 var(--space-3) var(--space-3);
+    padding: 0 var(--space-3) var(--space-3) calc(var(--space-3) + 22px + var(--space-2));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grade-item__drawer {
+    transition: none;
   }
 }

@@ -30,3 +30,9 @@ export function convertGrade(kind: string | undefined, percent: number): GradeCo
 
   return null;
 }
+
+/** Короткая подпись вида контроля для пилюль и строк: длинный «Дифференцированный зачёт» не влезает. */
+export function shortKind(kind: string | undefined): string | undefined {
+  if (!kind) return kind;
+  return kind.replace(/^Дифференцированный\s+зач[её]т$/i, 'Диф. зачёт');
+}

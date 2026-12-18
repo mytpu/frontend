@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '@/api/client';
 import type { ServiceId } from '@/api/types';
 import { useAsync } from '@/shared/lib/useAsync';
-import { Chip, ErrorBlock, Skeleton } from '@/shared/ui/Card';
+import { Chip, ErrorBlock } from '@/shared/ui/Card';
 import { Dialog } from '@/shared/ui/Dialog';
 import { Icon } from '@/shared/ui/Icon';
 import type { IconName } from '@/shared/ui/Icon';
@@ -91,7 +91,25 @@ export function ServicesPage() {
       <section className="section">
         <h2 className="section__title">Все сервисы</h2>
 
-        {services.state.status === 'loading' ? <Skeleton lines={4} /> : null}
+        {services.state.status === 'loading' ? (
+          <div className="tiles" aria-busy="true" aria-label="Загружаем сервисы">
+            {Array.from({ length: 7 }, (_, index) => (
+              <div className="tile tile--skeleton" aria-hidden="true" key={index}>
+                <div className="tile__head">
+                  <span className="tile__icon skeleton-block" />
+                  <span className="tile__names">
+                    <span className="skeleton__line tile-skeleton__title" />
+                    <span className="skeleton__line tile-skeleton__subtitle" />
+                    <span className="skeleton__line tile-skeleton__subtitle tile-skeleton__subtitle--short" />
+                  </span>
+                </div>
+                <div className="tile__foot">
+                  <span className="skeleton__line tile-skeleton__action" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : null}
         {services.state.status === 'error' ? (
           <ErrorBlock message={services.state.message} onRetry={services.reload} />
         ) : null}

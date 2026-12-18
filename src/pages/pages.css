@@ -153,6 +153,43 @@
   white-space: nowrap;
 }
 
+/* Карточки-заглушки, пока список сервисов загружается: та же сетка и высота, что у настоящих. */
+.tile--skeleton {
+  min-height: 168px;
+  pointer-events: none;
+}
+
+.tile--skeleton .skeleton__line {
+  display: block;
+}
+
+.tile-skeleton__title {
+  width: 62%;
+  height: 14px;
+  margin-bottom: var(--space-2);
+}
+
+.tile-skeleton__subtitle {
+  width: 92%;
+  height: 10px;
+  margin-bottom: 6px;
+}
+
+.tile-skeleton__subtitle--short {
+  width: 58%;
+}
+
+.tile-skeleton__action {
+  width: 104px;
+  margin-left: auto;
+}
+
+.skeleton-block {
+  background: linear-gradient(90deg, var(--surface-2), var(--chip-bg), var(--surface-2));
+  background-size: 220% 100%;
+  animation: skeleton 1.2s var(--ease) infinite;
+}
+
 .tile__action:hover {
   color: var(--accent);
 }
