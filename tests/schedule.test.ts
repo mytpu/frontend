@@ -140,6 +140,18 @@ test('пропущенные номера пар показываются как
   });
 });
 
+test('пара со сдвинутым временем получает номер ближайшей пары, а не остаётся без номера', () => {
+  const groups = groupSchedule([
+    { id: 'p4', start: '14:35', end: '16:10', subject: 'Физика', room: '1' },
+    { id: 'p5', start: '16:10', end: '17:45', subject: 'Физкультура', room: '' },
+  ]);
+
+  assert.equal(groups[0]?.number, 4);
+  assert.equal(groups[1]?.number, 5);
+  assert.equal(pairNumberFor('16:10'), null);
+  assert.equal(groups[0] && groups[1] ? gapBetweenGroups(groups[0], groups[1]) : 'groups', null);
+});
+
 test('выбранный день недели и направление листания переживают смену недель', () => {
   const now = new Date(2026, 11, 18, 12, 0);
 

@@ -23,6 +23,28 @@ export function pairNumberFor(start: string): number | null {
   return SLOT_BY_START.get(start)?.number ?? null;
 }
 
+/**
+ * Номер пары для слота: точное совпадение со звонковой сеткой, иначе ближайшая пара.
+ * В живом расписании ТПУ время бывает сдвинуто (5-я пара в 16:10–17:45 вместо 16:30–18:05),
+ * но это всё ещё 5-я пара, а не «пара без номера».
+ */
+export function groupPairNumberFor(start: string): number | null {
+  const exact = pairNumberFor(start);
+  if (exact !== null) return exact;
+  const minutes = start.split(':').map(Number);
+  if (minutes.length !== 2 || minutes.some((value) => !Number.isFinite(value))) return null;
+  const at = minutes[0]! * 60 + minutes[1]!;
+  let closest: { number: number; distance: number } | null = null;
+  for (const slot of PAIR_SLOTS) {
+    const slotStart = slot.start.split(':').map(Number);
+    const distance = Math.abs(slotStart[0]! * 60 + slotStart[1]! - at);
+    if (distance <= 60 && (closest === null || distance < closest.distance)) {
+      closest = { number: slot.number, distance };
+    }
+  }
+  return closest?.number ?? null;
+}
+
 export interface ScheduleGroup {
   id: string;
   start: string;
@@ -55,7 +77,7 @@ export function groupSchedule(pairs: Pair[]): ScheduleGroup[] {
       id: `${pair.start}-${pair.end}`,
       start: pair.start,
       end: pair.end,
-      number: pairNumberFor(pair.start),
+      number: groupPairNumberFor(pair.start),
       pairs: [pair],
     });
   }
