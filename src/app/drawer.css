@@ -103,6 +103,33 @@
   color: var(--danger);
 }
 
+.drawer__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.drawer__skeleton-row {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.drawer__skeleton-icon {
+  background: linear-gradient(90deg, var(--surface-2), var(--chip-bg), var(--surface-2));
+  background-size: 220% 100%;
+  animation: skeleton 1.2s var(--ease) infinite;
+}
+
+.drawer__skeleton-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.drawer__skeleton .skeleton {
+  padding: 0;
+}
+
 .drawer__footer {
   margin-top: var(--space-4);
   padding-top: var(--space-3);

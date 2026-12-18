@@ -6,11 +6,15 @@ import type { BoardApi, WidgetId } from './boardStore';
 
 const TILT = 5;
 const RETURN_MS = 240;
+/** После перестановки не реагируем на соседа, пока курсор не сдвинулся: иначе виджет дёргается между ячейками. */
+const REORDER_MARGIN = 8;
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
 interface DragState {
   id: WidgetId;
   element: HTMLElement;
+  /** Положение ячейки в сетке без transform: от него считается смещение под курсором. */
+  base: DOMRect;
   startX: number;
   startY: number;
   lastX: number;
@@ -29,12 +33,12 @@ interface DragDeps {
   board: BoardApi;
   elementOf: (id: WidgetId) => HTMLElement | null;
   measure: () => Map<WidgetId, DOMRect>;
-  flipFrom: (before: Map<WidgetId, DOMRect>) => void;
-  nearest: (px: number, py: number, exclude: WidgetId) => WidgetId | null;
+  flipFrom: (before: Map<WidgetId, DOMRect>, exclude?: WidgetId) => void;
+  under: (px: number, py: number, exclude: WidgetId) => WidgetId | null;
 }
 
 /** Захват карточки: pointer capture, подъём на 28 px и наклон от скорости, сглаженный в rAF. */
-export function useBoardDrag({ board, elementOf, measure, flipFrom, nearest }: DragDeps) {
+export function useBoardDrag({ board, elementOf, measure, flipFrom, under }: DragDeps) {
   const drag = useRef<DragState | null>(null);
   const over = useRef<WidgetId | null>(null);
   const frame = useRef(0);
@@ -57,7 +61,7 @@ export function useBoardDrag({ board, elementOf, measure, flipFrom, nearest }: D
     frame.current = requestAnimationFrame(loop);
   }
 
-  /** Отпустили над своим же местом или мимо ячеек — карточка возвращается плавно, а не рывком. */
+  /** Отпустили карточку — она плавно встаёт в свою ячейку. */
   function settleBack(element: HTMLElement) {
     element.style.willChange = '';
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -79,19 +83,24 @@ export function useBoardDrag({ board, elementOf, measure, flipFrom, nearest }: D
     window.setTimeout(done, RETURN_MS + 60);
   }
 
-  function startDrag(event: ReactPointerEvent<HTMLButtonElement>, id: WidgetId) {
+  function startDrag(event: ReactPointerEvent<HTMLElement>, id: WidgetId) {
     if (event.button !== 0) return;
     event.preventDefault();
 
     const element = elementOf(id);
     if (!element) return;
 
-    event.currentTarget.setPointerCapture(event.pointerId);
+    /* Возобновление после незавершённого возврата: сначала встаём в свою ячейку, потом меряем. */
     element.style.transition = '';
+    element.style.transform = '';
     element.style.zIndex = '';
+    const base = element.getBoundingClientRect();
+
+    event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = {
       id,
       element,
+      base,
       startX: event.clientX,
       startY: event.clientY,
       lastX: event.clientX,
@@ -109,6 +118,37 @@ export function useBoardDrag({ board, elementOf, measure, flipFrom, nearest }: D
     setDragId(id);
     setOverId(id);
 
+    let lastReorderX = event.clientX;
+    let lastReorderY = event.clientY;
+
+    /** Как на домашнем экране телефона: над другой ячейкой порядок меняется сразу, соседи уезжают с FLIP. */
+    function reorderOver(target: WidgetId) {
+      const state = drag.current;
+      if (!state) return;
+      const before = measure();
+      flushSync(() => board.reorder(state.id, target));
+
+      /* Ячейка переехала в новом порядке — компенсируем это смещением под курсором. */
+      const previousTransform = state.element.style.transform;
+      state.element.style.transform = 'none';
+      const nextBase = state.element.getBoundingClientRect();
+      state.element.style.transform = previousTransform;
+      const dx = nextBase.left - state.base.left;
+      const dy = nextBase.top - state.base.top;
+      if (dx !== 0 || dy !== 0) {
+        state.base = nextBase;
+        state.x -= dx;
+        state.y -= dy;
+        state.targetX -= dx;
+        state.targetY -= dy;
+        state.startX += dx;
+        state.startY += dy;
+      }
+      flipFrom(before, state.id);
+      over.current = state.id;
+      setOverId(state.id);
+    }
+
     function onMove(moveEvent: PointerEvent) {
       const state = drag.current;
       if (!state) return;
@@ -123,10 +163,12 @@ export function useBoardDrag({ board, elementOf, measure, flipFrom, nearest }: D
       state.targetTiltX = clamp(-dy * 0.35, -TILT, TILT);
       state.targetTiltY = clamp(dx * 0.35, -TILT, TILT);
 
-      const next = nearest(moveEvent.clientX, moveEvent.clientY, id);
-      if (next && next !== over.current) {
-        over.current = next;
-        setOverId(next);
+      const next = under(moveEvent.clientX, moveEvent.clientY, id);
+      if (next && next !== over.current &&
+          Math.hypot(moveEvent.clientX - lastReorderX, moveEvent.clientY - lastReorderY) > REORDER_MARGIN) {
+        lastReorderX = moveEvent.clientX;
+        lastReorderY = moveEvent.clientY;
+        reorderOver(next);
       }
     }
 
@@ -138,26 +180,11 @@ export function useBoardDrag({ board, elementOf, measure, flipFrom, nearest }: D
 
       const state = drag.current;
       drag.current = null;
-
-      const from = state?.id ?? null;
-      const to = over.current;
       over.current = null;
       setDragId(null);
       setOverId(null);
 
-      if (!state) return;
-
-      if (from && to && from !== to) {
-        state.element.style.transform = '';
-        state.element.style.zIndex = '';
-        state.element.style.willChange = '';
-        const before = measure();
-        flushSync(() => board.reorder(from, to));
-        flipFrom(before);
-        return;
-      }
-
-      settleBack(state.element);
+      if (state) settleBack(state.element);
     }
 
     window.addEventListener('pointermove', onMove);

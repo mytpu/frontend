@@ -36,6 +36,13 @@
   color: var(--accent);
 }
 
+.action-skeleton {
+  display: block;
+  width: 148px;
+  height: 36px;
+  border-radius: var(--r-pill);
+}
+
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));

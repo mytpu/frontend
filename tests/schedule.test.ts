@@ -16,7 +16,10 @@ import {
   mondayIso,
   monthGrid,
   pairNumberFor,
+  weekOffsetOf,
   weekMondayIso,
+  weekSlideDirection,
+  weekdayIndexOf,
 } from '../src/pages/scheduleAgenda.ts';
 
 test('учебные пары распределяются по дням недели и сдвигаются по offset недель', () => {
@@ -135,6 +138,24 @@ test('пропущенные номера пар показываются как
     numbers: [2],
     minutes: 155,
   });
+});
+
+test('выбранный день недели и направление листания переживают смену недель', () => {
+  const now = new Date(2026, 11, 18, 12, 0);
+
+  assert.equal(weekdayIndexOf('2026-12-14'), 0);
+  assert.equal(weekdayIndexOf('2026-12-18'), 4);
+  assert.equal(weekdayIndexOf('2026-12-20'), 6);
+  assert.equal(weekOffsetOf('2026-12-14', now), 0);
+  assert.equal(weekOffsetOf('2026-12-21', now), 1);
+  assert.equal(weekOffsetOf('2026-12-13', now), -1);
+  assert.equal(weekOffsetOf('2027-01-04', now), 3);
+
+  assert.equal(weekSlideDirection(null, 1), null);
+  assert.equal(weekSlideDirection(0, 0), null);
+  assert.equal(weekSlideDirection(0, 1), 'forward');
+  assert.equal(weekSlideDirection(1, 0), 'backward');
+  assert.equal(weekSlideDirection(0, 2), 'forward');
 });
 
 test('маршруты между корпусами строятся для Яндекса и 2ГИС по координатам', () => {

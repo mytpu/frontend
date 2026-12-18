@@ -15,6 +15,7 @@ import {
   twoGisRouteBetween,
 } from './buildings';
 import type { Building, BuildingKind } from './buildings';
+import { MapPlaceholder } from './MapPlaceholder';
 import { PlaceLinks } from './PlaceLinks';
 
 import './map.css';
@@ -108,7 +109,7 @@ export function CampusMapPage() {
 
       <section className="map">
         <div className="map__stage">
-          <Suspense fallback={<div className="map__loading">Загружаем 3D-карту…</div>}>
+          <Suspense fallback={<MapPlaceholder label="Загружаем 3D-карту…" />}>
             <CampusMapScene
               focus={focus}
               route={route}

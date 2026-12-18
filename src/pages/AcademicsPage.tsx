@@ -155,7 +155,7 @@ function GradesView({ items }: { items: GradeRow[] }) {
       percent: score !== null && maxScore !== null ? percentOf(score, maxScore) : null,
     };
   });
-  const [open, setOpen] = useState<number | null>(0);
+  const [open, setOpen] = useState<number | null>(null);
   const scored = rows.filter((row) => row.percent !== null);
   const average = scored.length > 0
     ? Math.round(scored.reduce((sum, row) => sum + (row.percent ?? 0), 0) / scored.length)
@@ -274,7 +274,7 @@ function GradesView({ items }: { items: GradeRow[] }) {
 function AbsencesView({ items }: { items: AbsenceRow[] }) {
   const missed = items.reduce((sum, item) => sum + item.absence, 0);
   const total = items.reduce((sum, item) => sum + item.absenceAll, 0);
-  const [open, setOpen] = useState<number | null>(0);
+  const [open, setOpen] = useState<number | null>(null);
 
   return (
     <>

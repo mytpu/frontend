@@ -17,3 +17,70 @@
 .agenda__tick[data-on] {
   background: var(--accent-bright);
 }
+
+/* Смена недели: дни и панель выбранного дня листаются в сторону движения по неделям. */
+.agenda__week {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  view-transition-name: schedule-week;
+}
+
+::view-transition-old(schedule-week),
+::view-transition-new(schedule-week) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
+}
+
+@keyframes schedule-slide-out-left {
+  to {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+}
+
+@keyframes schedule-slide-in-right {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes schedule-slide-out-right {
+  to {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes schedule-slide-in-left {
+  from {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+}
+
+html:active-view-transition-type(forward)::view-transition-old(schedule-week) {
+  animation-name: schedule-slide-out-left;
+}
+
+html:active-view-transition-type(forward)::view-transition-new(schedule-week) {
+  animation-name: schedule-slide-in-right;
+}
+
+html:active-view-transition-type(backward)::view-transition-old(schedule-week) {
+  animation-name: schedule-slide-out-right;
+}
+
+html:active-view-transition-type(backward)::view-transition-new(schedule-week) {
+  animation-name: schedule-slide-in-left;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(schedule-week),
+  ::view-transition-old(schedule-week),
+  ::view-transition-new(schedule-week) {
+    animation: none !important;
+  }
+}

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { loadCalendar, loadDemoGroup, type Calendar, type CalendarSelection } from '@/api/calendar';
 import { ScheduleSearchError } from '@/api/schedule';
 import { SESSION_EXPIRED } from '@/auth/session';
-import { Card, Chip, ErrorBlock } from '@/shared/ui/Card';
+import { Card, Chip, ErrorBlock, Skeleton } from '@/shared/ui/Card';
 import { Icon } from '@/shared/ui/Icon';
 
 function notifyExpired(error: unknown) {
@@ -24,22 +24,25 @@ function isoShift(date: string, offset: number) {
 }
 
 export function ScheduleCalendarEntry() {
-  const [state, setState] = useState<{ group?: string; error?: boolean }>({});
+  const [state, setState] = useState<{ status: 'loading' | 'ready' | 'error'; group?: string }>({ status: 'loading' });
   const [open, setOpen] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const request = new AbortController();
     void loadDemoGroup(request.signal).then((group) => {
-      if (!request.signal.aborted) setState({ group: group ?? undefined });
+      if (!request.signal.aborted) setState({ status: 'ready', group: group ?? undefined });
     }).catch((error: unknown) => {
-      if (!request.signal.aborted && !notifyExpired(error)) setState({ error: true });
+      if (!request.signal.aborted && !notifyExpired(error)) setState({ status: 'error' });
     });
     return () => request.abort();
   }, [attempt]);
 
-  if (state.error) return <ErrorBlock compact message="Не удалось проверить доступность демо-расписания."
-    onRetry={() => { setState({}); setAttempt((value) => value + 1); }} />;
+  if (state.status === 'error') return <ErrorBlock compact message="Не удалось проверить доступность демо-расписания."
+    onRetry={() => { setState({ status: 'loading' }); setAttempt((value) => value + 1); }} />;
+  if (state.status === 'loading') return <Card title="Календарь занятий">
+    <Skeleton lines={2} />
+  </Card>;
   if (!state.group) return null;
   if (open) return <ScheduleCalendar group={state.group} onClose={() => setOpen(false)} />;
   return <Card title="Календарь занятий" action={{ label: 'Открыть демо-расписание', onClick: () => setOpen(true) }}>
@@ -76,7 +79,8 @@ function ScheduleCalendar({ group, onClose }: { group: string; onClose: () => vo
     setSelection(next);
   }
 
-  const date = selection.date ?? (state.status === 'ready' ? calendar?.selectedDate : undefined);
+  const loading = state.status === 'loading';
+  const date = selection.date ?? calendar?.selectedDate;
   const monday = date ? isoShift(date, -((new Date(date).getUTCDay() + 6) % 7)) : undefined;
   const previous = date ? isoShift(date, -7) : undefined;
   const next = date ? isoShift(date, 7) : undefined;
@@ -84,7 +88,7 @@ function ScheduleCalendar({ group, onClose }: { group: string; onClose: () => vo
   return (
     <Card title={`Группа ${group}`} badge={<Chip tone="demo">Демонстрационные данные</Chip>}
       action={{ label: 'Закрыть календарь', onClick: onClose }}>
-      <div className="agenda">
+      <div className="agenda" aria-busy={loading}>
         <div className="agenda__bar">
           <div className="agenda__nav">
             <button className="agenda__arrow" type="button" aria-label="Предыдущая неделя"
@@ -117,10 +121,21 @@ function ScheduleCalendar({ group, onClose }: { group: string; onClose: () => vo
             })}
           </div>
         ) : null}
-        {state.status === 'loading' ? <p role="status" className="agenda__empty">Загружаем календарь…</p> : null}
+        {loading && !calendar ? (
+          <div className="agenda__loading" role="status" aria-busy="true">
+            <span className="sr-only">Загружаем календарь…</span>
+            <Skeleton lines={6} />
+          </div>
+        ) : null}
+        {loading && calendar ? (
+          <div className="agenda__loading" role="status" aria-busy="true">
+            <span className="sr-only">Загружаем календарь…</span>
+            <span className="skeleton__line agenda__loading-line" aria-hidden="true" />
+          </div>
+        ) : null}
         {state.status === 'error' ? <ErrorBlock compact message={state.message ?? 'Не удалось загрузить календарь.'}
           onRetry={() => { setState({ status: 'loading' }); setAttempt((value) => value + 1); }} /> : null}
-        {state.status === 'ready' && calendar ? calendar.days.map((day) => (
+        {calendar ? calendar.days.map((day) => (
           <section className="agenda__panel" key={day.date}>
             <header className="agenda__panel-head"><h3 className="agenda__panel-title">{fullDay.format(new Date(day.date))}</h3></header>
             {day.lessons.length ? <ol className="agenda__list">{day.lessons.map((lesson, index) => (

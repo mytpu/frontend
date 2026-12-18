@@ -182,6 +182,24 @@ export function weekMondayIso(offset = 0, now = new Date()): string {
   return isoDate(monday);
 }
 
+/** День недели в интерфейсе: 0 — понедельник, 6 — воскресенье. */
+export function weekdayIndexOf(iso: string): number {
+  return (parseIso(iso).getDay() + 6) % 7;
+}
+
+/** Номер недели относительно текущей, к которой относится дата `iso`. */
+export function weekOffsetOf(iso: string, now = new Date()): number {
+  const target = mondayOf(parseIso(iso));
+  const current = mondayOf(now);
+  return Math.round((target.getTime() - current.getTime()) / (7 * 86_400_000));
+}
+
+/** Направление смены недели для анимации; null — если неделя не изменилась. */
+export function weekSlideDirection(fromOffset: number | null, toOffset: number): 'forward' | 'backward' | null {
+  if (fromOffset === null || fromOffset === toOffset) return null;
+  return toOffset > fromOffset ? 'forward' : 'backward';
+}
+
 export function shiftIso(iso: string, days: number): string {
   const date = parseIso(iso);
   date.setDate(date.getDate() + days);

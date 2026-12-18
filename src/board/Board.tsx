@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type PointerEvent as ReactPointerEvent } from 'react';
 
 import { Icon } from '@/shared/ui/Icon';
 
@@ -47,7 +47,7 @@ export function Board({ board }: { board: BoardApi }) {
     elementOf: motion.elementOf,
     measure: motion.measure,
     flipFrom: motion.flipFrom,
-    nearest: motion.nearest,
+    under: motion.under,
   });
   const resize = useBoardResize({
     board,
@@ -56,6 +56,15 @@ export function Board({ board }: { board: BoardApi }) {
     setGrid: motion.setGrid,
   });
   const [flipped, setFlipped] = useState<WidgetId | null>(null);
+
+  /** Тянем карточку за любое место, кроме кнопок, ссылок и полей. На узком экране и на касании — только ручка. */
+  function startCardDrag(event: ReactPointerEvent<HTMLDivElement>, id: WidgetId) {
+    if (event.button !== 0 || event.pointerType === 'touch') return;
+    if (window.matchMedia('(max-width: 720px)').matches) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('button, a, input, select, textarea, label, [role="button"], [contenteditable="true"]')) return;
+    drag.startDrag(event, id);
+  }
 
   return (
     <div className="board" ref={setGrid}>
@@ -83,7 +92,11 @@ export function Board({ board }: { board: BoardApi }) {
                 .join(' ')}
             >
               <div className="board__flip">
-                <div className="board__face board__face--front" inert={open}>
+                <div
+                  className="board__face board__face--front"
+                  inert={open}
+                  onPointerDown={(event) => startCardDrag(event, item.id)}
+                >
                   <div className="board__tools">
                     <button
                       className="board__handle board__handle--grip"
@@ -155,4 +168,3 @@ export function Board({ board }: { board: BoardApi }) {
     </div>
   );
 }
-
