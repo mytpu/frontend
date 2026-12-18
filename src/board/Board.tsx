@@ -38,7 +38,7 @@ function widgetFor(item: BoardItem) {
   }
 }
 
-/** Доска: захват за ручку с 3D-подъёмом, перестановка с FLIP, ресайз за уголок и оборот настроек. */
+/** Доска: перетаскивание с FLIP-перестановкой, ресайз за уголок и оборот настроек. */
 export function Board({ board }: { board: BoardApi }) {
   const [grid, setGrid] = useState<HTMLDivElement | null>(null);
   const motion = useGridMotion(board, grid);
@@ -47,6 +47,8 @@ export function Board({ board }: { board: BoardApi }) {
     elementOf: motion.elementOf,
     layout: motion.layout,
     measure: motion.measure,
+    bounds: motion.bounds,
+    stopMotion: motion.stopMotion,
     flipFrom: motion.flipFrom,
     under: motion.under,
   });

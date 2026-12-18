@@ -138,5 +138,10 @@ export function useGridMotion(board: BoardApi, grid: HTMLDivElement | null) {
     return { width: (rect.width - gap * 5) / 6, gap };
   }
 
-  return { elementOf, layout: layoutRect, measure, flipFrom, setGrid, under, column };
+  /** Границы доски: перетаскиваемая карточка не должна выезжать за них. */
+  function bounds(): DOMRect | null {
+    return grid?.getBoundingClientRect() ?? null;
+  }
+
+  return { elementOf, layout: layoutRect, measure, flipFrom, setGrid, under, column, bounds, stopMotion: cancelMotion };
 }
