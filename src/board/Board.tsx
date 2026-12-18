@@ -45,6 +45,7 @@ export function Board({ board }: { board: BoardApi }) {
   const drag = useBoardDrag({
     board,
     elementOf: motion.elementOf,
+    layout: motion.layout,
     measure: motion.measure,
     flipFrom: motion.flipFrom,
     under: motion.under,
@@ -52,6 +53,7 @@ export function Board({ board }: { board: BoardApi }) {
   const resize = useBoardResize({
     board,
     elementOf: motion.elementOf,
+    layout: motion.layout,
     column: motion.column,
     setGrid: motion.setGrid,
   });
@@ -98,15 +100,6 @@ export function Board({ board }: { board: BoardApi }) {
                   onPointerDown={(event) => startCardDrag(event, item.id)}
                 >
                   <div className="board__tools">
-                    <button
-                      className="board__handle board__handle--grip"
-                      type="button"
-                      aria-label={`Переместить «${meta.title}»`}
-                      onPointerDown={(event) => drag.startDrag(event, item.id)}
-                    >
-                      <Icon name="grip" size={16} />
-                    </button>
-
                     <span className="board__sizes" role="group" aria-label={`Размер «${meta.title}»`}>
                       {PRESETS.map((preset) => (
                         <button
@@ -155,13 +148,6 @@ export function Board({ board }: { board: BoardApi }) {
                 />
               </div>
 
-              {resize.resize?.id === item.id ? (
-                <span
-                  className="board__ghost"
-                  style={{ width: resize.resize.width, height: resize.resize.height }}
-                  aria-hidden="true"
-                />
-              ) : null}
             </div>
           );
         })}

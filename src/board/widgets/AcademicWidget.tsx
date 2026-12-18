@@ -42,7 +42,7 @@ export function AcademicWidget({ resource, cols, rows }: AcademicWidgetProps) {
         <>
           {state.data.resource === 'schedule' ? <Schedule data={state.data} limit={limit} /> : null}
           {state.data.resource === 'grades' ? <Grades data={state.data} limit={limit} /> : null}
-          <Link to={`/academics?tab=${resource}`} className="btn btn--outline">
+          <Link to={resource === 'schedule' ? '/schedule' : '/academics?tab=grades'} className="btn btn--outline">
             Открыть раздел
           </Link>
         </>
