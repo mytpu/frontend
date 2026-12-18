@@ -3,6 +3,18 @@ import { flushSync } from 'react-dom';
 
 import type { BoardApi, WidgetCols, WidgetId, WidgetRows } from './boardStore';
 
+/** Прямоугольник ячейки в разметке без transform/WAAPI-анимаций: по нему стабильно ловим курсор. */
+function layoutRect(element: HTMLElement): DOMRect {
+  const parent = element.offsetParent as HTMLElement | null;
+  const parentRect = parent?.getBoundingClientRect();
+  return new DOMRect(
+    (parentRect?.left ?? 0) + element.offsetLeft,
+    (parentRect?.top ?? 0) + element.offsetTop,
+    element.offsetWidth,
+    element.offsetHeight,
+  );
+}
+
 /** Общая механика сетки: измерения до и после, FLIP-переезд соседей, морф размера и поиск ячейки под курсором. */
 export function useGridMotion(board: BoardApi, grid: HTMLDivElement | null) {
   /** Наши WAAPI-анимации на ячейках: перед новым измерением их нужно отменить, иначе мерим середину полёта. */
@@ -30,8 +42,7 @@ export function useGridMotion(board: BoardApi, grid: HTMLDivElement | null) {
   function measure(): Map<WidgetId, DOMRect> {
     const rects = new Map<WidgetId, DOMRect>();
     const found = elements();
-    for (const element of found.values()) cancelMotion(element);
-    for (const [id, element] of found) rects.set(id, element.getBoundingClientRect());
+    for (const [id, element] of found) rects.set(id, layoutRect(element));
     return rects;
   }
 
@@ -55,9 +66,11 @@ export function useGridMotion(board: BoardApi, grid: HTMLDivElement | null) {
       if (id === exclude) continue;
       const first = before.get(id);
       if (!first) continue;
-      const last = element.getBoundingClientRect();
-      const dx = first.left - last.left;
-      const dy = first.top - last.top;
+      /* Если сосед уже в полёте — стартуем с его видимого места, иначе с раскладки до перестановки. */
+      const from = running.current.has(element) ? element.getBoundingClientRect() : first;
+      const last = layoutRect(element);
+      const dx = from.left - last.left;
+      const dy = from.top - last.top;
       if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
       animate(
         element,
@@ -72,12 +85,13 @@ export function useGridMotion(board: BoardApi, grid: HTMLDivElement | null) {
     if (reduceMotion() || !first) return;
     const element = elementOf(id);
     if (!element) return;
-    const last = element.getBoundingClientRect();
+    const from = running.current.has(element) ? element.getBoundingClientRect() : first;
+    const last = layoutRect(element);
     if (last.width <= 0 || last.height <= 0) return;
-    const dx = first.left - last.left;
-    const dy = first.top - last.top;
-    const sx = first.width / last.width;
-    const sy = first.height / last.height;
+    const dx = from.left - last.left;
+    const dy = from.top - last.top;
+    const sx = from.width / last.width;
+    const sy = from.height / last.height;
     if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(sx - 1) < 0.005 && Math.abs(sy - 1) < 0.005) {
       return;
     }
@@ -104,7 +118,7 @@ export function useGridMotion(board: BoardApi, grid: HTMLDivElement | null) {
     let distance = Infinity;
     for (const [id, element] of elements()) {
       if (id === exclude) continue;
-      const rect = element.getBoundingClientRect();
+      const rect = layoutRect(element);
       if (px < rect.left || px > rect.right || py < rect.top || py > rect.bottom) continue;
       const next = Math.hypot(px - (rect.left + rect.width / 2), py - (rect.top + rect.height / 2));
       if (next < distance) {
@@ -124,5 +138,5 @@ export function useGridMotion(board: BoardApi, grid: HTMLDivElement | null) {
     return { width: (rect.width - gap * 5) / 6, gap };
   }
 
-  return { elementOf, measure, flipFrom, setGrid, under, column };
+  return { elementOf, layout: layoutRect, measure, flipFrom, setGrid, under, column };
 }

@@ -1,6 +1,7 @@
 /* Сетка доски: шесть колонок, ширина 2/3/4/6 и высота в один-два ряда. */
 
 .board {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: var(--space-4);
@@ -170,19 +171,6 @@
   opacity: 1;
 }
 
-.board__ghost {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 3;
-  border: 1px dashed var(--accent-bright);
-  border-radius: var(--r-card);
-  background: var(--accent-soft);
-  opacity: 0.4;
-  pointer-events: none;
-  transition: width 90ms linear, height 90ms linear;
-}
-
 @media (max-width: 1100px) {
   .board__cell--c2 {
     grid-column: span 3;
@@ -210,7 +198,6 @@
   }
 
   /* В один столбец перетаскивать и тянуть размер некуда: на карточке остаётся только настройка. */
-  .board__handle--grip,
   .board__sizes,
   .board__resize {
     display: none;
@@ -234,8 +221,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .board__flip,
-  .board__ghost {
+  .board__flip {
     transition: none;
   }
 }

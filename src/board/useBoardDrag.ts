@@ -7,7 +7,7 @@ import type { BoardApi, WidgetId } from './boardStore';
 const TILT = 5;
 const RETURN_MS = 240;
 /** После перестановки не реагируем на соседа, пока курсор не сдвинулся: иначе виджет дёргается между ячейками. */
-const REORDER_MARGIN = 8;
+const REORDER_MARGIN = 12;
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
 interface DragState {
@@ -33,12 +33,13 @@ interface DragDeps {
   board: BoardApi;
   elementOf: (id: WidgetId) => HTMLElement | null;
   measure: () => Map<WidgetId, DOMRect>;
+  layout: (element: HTMLElement) => DOMRect;
   flipFrom: (before: Map<WidgetId, DOMRect>, exclude?: WidgetId) => void;
   under: (px: number, py: number, exclude: WidgetId) => WidgetId | null;
 }
 
 /** Захват карточки: pointer capture, подъём на 28 px и наклон от скорости, сглаженный в rAF. */
-export function useBoardDrag({ board, elementOf, measure, flipFrom, under }: DragDeps) {
+export function useBoardDrag({ board, elementOf, layout, measure, flipFrom, under }: DragDeps) {
   const drag = useRef<DragState | null>(null);
   const over = useRef<WidgetId | null>(null);
   const frame = useRef(0);
@@ -94,7 +95,7 @@ export function useBoardDrag({ board, elementOf, measure, flipFrom, under }: Dra
     element.style.transition = '';
     element.style.transform = '';
     element.style.zIndex = '';
-    const base = element.getBoundingClientRect();
+    const base = layout(element);
 
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = {
@@ -129,10 +130,7 @@ export function useBoardDrag({ board, elementOf, measure, flipFrom, under }: Dra
       flushSync(() => board.reorder(state.id, target));
 
       /* Ячейка переехала в новом порядке — компенсируем это смещением под курсором. */
-      const previousTransform = state.element.style.transform;
-      state.element.style.transform = 'none';
-      const nextBase = state.element.getBoundingClientRect();
-      state.element.style.transform = previousTransform;
+      const nextBase = layout(state.element);
       const dx = nextBase.left - state.base.left;
       const dy = nextBase.top - state.base.top;
       if (dx !== 0 || dy !== 0) {
