@@ -39,6 +39,7 @@
 .board__cell--dragging {
   z-index: 4;
   cursor: grabbing;
+  user-select: none;
 }
 
 .board__cell--dragging .board__face--front {
@@ -78,6 +79,11 @@
   display: flex;
   flex-direction: column;
   height: 100%;
+  cursor: grab;
+}
+
+.board__cell--dragging .board__face--front {
+  cursor: grabbing;
 }
 
 .board__tools {

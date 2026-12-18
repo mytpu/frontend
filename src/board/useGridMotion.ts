@@ -1,9 +1,13 @@
+import { useRef } from 'react';
 import { flushSync } from 'react-dom';
 
 import type { BoardApi, WidgetCols, WidgetId, WidgetRows } from './boardStore';
 
-/** Общая механика сетки: измерения до и после, FLIP-переезд соседей и поиск ближайшей ячейки. */
+/** Общая механика сетки: измерения до и после, FLIP-переезд соседей, морф размера и поиск ячейки под курсором. */
 export function useGridMotion(board: BoardApi, grid: HTMLDivElement | null) {
+  /** Наши WAAPI-анимации на ячейках: перед новым измерением их нужно отменить, иначе мерим середину полёта. */
+  const running = useRef<WeakMap<HTMLElement, Animation>>(new WeakMap());
+
   function elementOf(id: WidgetId): HTMLElement | null {
     return grid?.querySelector<HTMLElement>(`[data-widget="${id}"]`) ?? null;
   }
@@ -16,39 +20,92 @@ export function useGridMotion(board: BoardApi, grid: HTMLDivElement | null) {
     return found;
   }
 
+  function cancelMotion(element: HTMLElement): void {
+    const animation = running.current.get(element);
+    if (!animation) return;
+    running.current.delete(element);
+    animation.cancel();
+  }
+
   function measure(): Map<WidgetId, DOMRect> {
     const rects = new Map<WidgetId, DOMRect>();
-    for (const [id, element] of elements()) rects.set(id, element.getBoundingClientRect());
+    const found = elements();
+    for (const element of found.values()) cancelMotion(element);
+    for (const [id, element] of found) rects.set(id, element.getBoundingClientRect());
     return rects;
   }
 
-  function flipFrom(before: Map<WidgetId, DOMRect>) {
+  function animate(element: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOptions): void {
+    cancelMotion(element);
+    const animation = element.animate(frames, options);
+    running.current.set(element, animation);
+    animation.addEventListener('finish', () => {
+      if (running.current.get(element) === animation) running.current.delete(element);
+    }, { once: true });
+  }
+
+  function reduceMotion(): boolean {
+    return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  /** Соседи переезжают из старых мест в новые; выбранную ячейку можно исключить (её ведёт перетаскивание). */
+  function flipFrom(before: Map<WidgetId, DOMRect>, exclude?: WidgetId): void {
+    if (reduceMotion()) return;
     for (const [id, element] of elements()) {
+      if (id === exclude) continue;
       const first = before.get(id);
       if (!first) continue;
       const last = element.getBoundingClientRect();
       const dx = first.left - last.left;
       const dy = first.top - last.top;
       if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
-      element.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }], {
-        duration: 280,
-        easing: 'cubic-bezier(.2,.8,.2,1)',
-      });
+      animate(
+        element,
+        [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
+        { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' },
+      );
     }
   }
 
-  function setGrid(id: WidgetId, cols: WidgetCols, rows: WidgetRows) {
-    const before = measure();
-    flushSync(() => board.setGrid(id, cols, rows));
-    flipFrom(before);
+  /** Ячейка, у которой изменился размер: плавно растём/сжимаемся от старого прямоугольника к новому. */
+  function morph(id: WidgetId, first: DOMRect | undefined): void {
+    if (reduceMotion() || !first) return;
+    const element = elementOf(id);
+    if (!element) return;
+    const last = element.getBoundingClientRect();
+    if (last.width <= 0 || last.height <= 0) return;
+    const dx = first.left - last.left;
+    const dy = first.top - last.top;
+    const sx = first.width / last.width;
+    const sy = first.height / last.height;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(sx - 1) < 0.005 && Math.abs(sy - 1) < 0.005) {
+      return;
+    }
+    animate(
+      element,
+      [
+        { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, transformOrigin: 'top left' },
+        { transform: 'translate(0, 0) scale(1, 1)', transformOrigin: 'top left' },
+      ],
+      { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' },
+    );
   }
 
-  function nearest(px: number, py: number, exclude: WidgetId): WidgetId | null {
+  function setGrid(id: WidgetId, cols: WidgetCols, rows: WidgetRows): void {
+    const before = measure();
+    flushSync(() => board.setGrid(id, cols, rows));
+    flipFrom(before, id);
+    morph(id, before.get(id));
+  }
+
+  /** Виджет под курсором: перетаскивание над ним сразу меняет порядок, как на домашнем экране телефона. */
+  function under(px: number, py: number, exclude: WidgetId): WidgetId | null {
     let best: WidgetId | null = null;
     let distance = Infinity;
     for (const [id, element] of elements()) {
       if (id === exclude) continue;
       const rect = element.getBoundingClientRect();
+      if (px < rect.left || px > rect.right || py < rect.top || py > rect.bottom) continue;
       const next = Math.hypot(px - (rect.left + rect.width / 2), py - (rect.top + rect.height / 2));
       if (next < distance) {
         distance = next;
@@ -67,5 +124,5 @@ export function useGridMotion(board: BoardApi, grid: HTMLDivElement | null) {
     return { width: (rect.width - gap * 5) / 6, gap };
   }
 
-  return { elementOf, measure, flipFrom, setGrid, nearest, column };
+  return { elementOf, measure, flipFrom, setGrid, under, column };
 }
