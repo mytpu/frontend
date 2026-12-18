@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 
 import type { AcademicData } from '@/api/academic';
 import { useAcademic } from '@/api/useAcademic';
-import { Chip, ErrorBlock } from '@/shared/ui/Card';
+import { ErrorBlock } from '@/shared/ui/Card';
 import { Icon } from '@/shared/ui/Icon';
 import type { IconName } from '@/shared/ui/Icon';
 import { PageHeader } from '@/shared/ui/PageHeader';
@@ -28,9 +28,7 @@ export function AcademicsPage() {
   const [params, setParams] = useSearchParams();
   const rawTab = params.get('tab') ?? params.get('academic');
   const tab: StudyTab = rawTab === 'absences' || rawTab === 'attendance' ? 'absences' : 'grades';
-  const preview = params.get('demo') === '1';
-  const { state, reload } = useAcademic(tab, 0, preview);
-  const sourceIsMock = preview || (state.status === 'ready' && state.data.source === 'mock');
+  const { state, reload } = useAcademic(tab, 0);
 
   function selectTab(next: StudyTab) {
     const values = new URLSearchParams(params);
@@ -77,14 +75,7 @@ export function AcademicsPage() {
               </button>
             ))}
           </div>
-          {sourceIsMock ? <Chip tone="demo">{preview ? 'Макетные данные' : 'Демо-данные'}</Chip> : null}
         </div>
-
-        {preview ? (
-          <p className="study__note">
-            Включён режим проверки дизайна: данные взяты из макета.
-          </p>
-        ) : null}
 
         <div
           className="study__panel"
@@ -154,28 +145,46 @@ function EmptyStudy({ icon, title, text }: { icon: IconName; title: string; text
 }
 
 function GradesView({ items }: { items: GradeRow[] }) {
-  const rows = items.map((item) => ({ ...item, percent: percentOf(item.score, item.maxScore) }));
+  const rows = items.map((item) => {
+    const score = typeof item.score === 'number' ? item.score : null;
+    const maxScore = typeof item.maxScore === 'number' && item.maxScore > 0 ? item.maxScore : null;
+    return {
+      ...item,
+      score,
+      maxScore,
+      percent: score !== null && maxScore !== null ? percentOf(score, maxScore) : null,
+    };
+  });
   const [open, setOpen] = useState<number | null>(0);
-  const average = Math.round(rows.reduce((sum, item) => sum + item.percent, 0) / rows.length);
-  const best = rows.reduce((top, item) => (item.percent > top.percent ? item : top), rows[0]!);
+  const scored = rows.filter((row) => row.percent !== null);
+  const average = scored.length > 0
+    ? Math.round(scored.reduce((sum, row) => sum + (row.percent ?? 0), 0) / scored.length)
+    : null;
+  const best = scored.length > 0
+    ? scored.reduce((top, row) => ((row.percent ?? 0) > (top.percent ?? 0) ? row : top), scored[0]!)
+    : null;
 
   return (
     <>
-      <div className="study-summary" aria-label="Сводка по оценкам">
-        <div className="study-summary__item study-summary__item--lead">
-          <span className="study-summary__label">Средний результат</span>
-          <strong className="study-summary__value">{average}%</strong>
+      {average !== null && best ? (
+        <div className="study-summary" aria-label="Сводка по оценкам">
+          <div className="study-summary__item study-summary__item--lead">
+            <span className="study-summary__label">Средний результат</span>
+            <strong className="study-summary__value">{average}%</strong>
+          </div>
+          <div className="study-summary__item">
+            <span className="study-summary__label">Предметов</span>
+            <strong className="study-summary__value">{items.length}</strong>
+          </div>
+          <div className="study-summary__item">
+            <span className="study-summary__label">Лучший результат</span>
+            <strong className="study-summary__value">{best.percent ?? 0}%</strong>
+            <span className="study-summary__hint">{best.subject}</span>
+          </div>
         </div>
-        <div className="study-summary__item">
-          <span className="study-summary__label">Предметов</span>
-          <strong className="study-summary__value">{items.length}</strong>
-        </div>
-        <div className="study-summary__item">
-          <span className="study-summary__label">Лучший результат</span>
-          <strong className="study-summary__value">{best.percent}%</strong>
-          <span className="study-summary__hint">{best.subject}</span>
-        </div>
-      </div>
+      ) : (
+        <p className="study__note">Баллы появятся, когда API их вернёт; пока показаны дисциплины и вид контроля.</p>
+      )}
 
       <div className="grade-list">
         {rows.map((row, index) => (
@@ -197,7 +206,7 @@ function GradesView({ items }: { items: GradeRow[] }) {
                 </span>
                 <span className="grade-item__marks">
                   {(() => {
-                    const conversion = convertGrade(row.kind, row.percent);
+                    const conversion = row.percent !== null ? convertGrade(row.kind, row.percent) : null;
                     return conversion ? (
                       <span
                         className="grade-item__conversion"
@@ -208,9 +217,11 @@ function GradesView({ items }: { items: GradeRow[] }) {
                       </span>
                     ) : null;
                   })()}
-                  <span className="grade-item__score">
-                    {row.score} / {row.maxScore}
-                  </span>
+                  {row.percent !== null ? (
+                    <span className="grade-item__score">
+                      {row.score} / {row.maxScore}
+                    </span>
+                  ) : null}
                 </span>
               </button>
             </h3>
@@ -218,32 +229,38 @@ function GradesView({ items }: { items: GradeRow[] }) {
             <div className="grade-item__drawer" aria-hidden={open !== index}>
               <div className="grade-item__drawer-inner">
                 <div className="grade-item__body" id={`grade-panel-${index}`}>
-                <div className="grade-table-wrap">
-                  <table className="grade-table">
-                    <thead>
-                      <tr>
-                        <th>#</th>
-                        <th>Контролирующее мероприятие</th>
-                        <th>Балл</th>
-                        <th>Макс. балл</th>
-                        <th>Оценка</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>1</td>
-                        <td>Итог по дисциплине</td>
-                        <td>{row.score}</td>
-                        <td>{row.maxScore}</td>
-                        <td>{convertGrade(row.kind, row.percent)?.label ?? '—'}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                <p className="grade-item__note">
-                  {row.percent}% от максимума
-                  {row.kind ? ` · ${shortKind(row.kind)}` : ''}
-                </p>
+                  {row.percent !== null ? (
+                    <>
+                      <div className="grade-table-wrap">
+                        <table className="grade-table">
+                          <thead>
+                            <tr>
+                              <th>#</th>
+                              <th>Контролирующее мероприятие</th>
+                              <th>Балл</th>
+                              <th>Макс. балл</th>
+                              <th>Оценка</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td>1</td>
+                              <td>Итог по дисциплине</td>
+                              <td>{row.score}</td>
+                              <td>{row.maxScore}</td>
+                              <td>{convertGrade(row.kind, row.percent)?.label ?? '—'}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                      <p className="grade-item__note">
+                        {row.percent}% от максимума
+                        {row.kind ? ` · ${shortKind(row.kind)}` : ''}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="grade-item__note">Баллы по дисциплине API пока не передал.</p>
+                  )}
                 </div>
               </div>
             </div>
@@ -263,9 +280,8 @@ function AbsencesView({ items }: { items: AbsenceRow[] }) {
     <>
       <div className="study-summary" aria-label="Сводка по посещениям">
         <div className="study-summary__item study-summary__item--lead">
-          <span className="study-summary__label">Пропущено</span>
-          <strong className="study-summary__value">{missed} из {total}</strong>
-          <span className="study-summary__hint">часов занятий</span>
+          <strong className="study-summary__value">{missed}/{total}</strong>
+          <span className="study-summary__hint">часов пропущено</span>
         </div>
       </div>
 
@@ -291,9 +307,7 @@ function AbsencesView({ items }: { items: AbsenceRow[] }) {
                     {row.kind ? <span className="grade-item__kind">{shortKind(row.kind)}</span> : null}
                   </span>
                   <span className="grade-item__marks">
-                    <span className="grade-item__score">
-                      {row.absence} из {row.absenceAll}
-                    </span>
+                    <span className="grade-item__score">{row.absence}/{row.absenceAll}</span>
                   </span>
                 </button>
               </h3>

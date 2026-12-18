@@ -23,7 +23,7 @@ interface AcademicRecords {
   }[];
   attendance: { date: string; subject: string; status: string }[];
   absences: { subject: string; absence: number; absenceAll: number; kind?: string }[];
-  grades: { subject: string; score: number; maxScore: number; kind?: string }[];
+  grades: { subject: string; score?: number; maxScore?: number; kind?: string }[];
 }
 
 export type AcademicData = {
@@ -80,10 +80,15 @@ function validItem(resource: AcademicResource, item: unknown): boolean {
     }
     case 'grades': {
       const allowed = new Set(['subject', 'score', 'maxScore', 'kind']);
+      const hasScore = row.score !== undefined;
+      const hasMaxScore = row.maxScore !== undefined;
+      const validScores = !hasScore && !hasMaxScore || (
+        typeof row.score === 'number' && typeof row.maxScore === 'number' &&
+        Number.isInteger(row.score) && Number.isInteger(row.maxScore) &&
+        row.score >= 0 && row.maxScore > 0 && row.maxScore <= 2147483647 && row.score <= row.maxScore
+      );
       return Object.keys(row).every((key) => allowed.has(key)) &&
-        typeof row.score === 'number' && Number.isInteger(row.score) &&
-        typeof row.maxScore === 'number' && Number.isInteger(row.maxScore) &&
-        row.score >= 0 && row.maxScore > 0 && row.maxScore <= 2147483647 && row.score <= row.maxScore &&
+        validScores &&
         (row.kind === undefined || typeof row.kind === 'string');
     }
     case 'absences':

@@ -246,7 +246,7 @@
 
 .grade-item__body {
   /* отступ под текст названия: содержимое шторки не липнет к шеврону и краю карточки */
-  padding: 0 var(--space-4) var(--space-4) calc(var(--space-4) + 22px + var(--space-2));
+  padding: var(--space-3) var(--space-4) var(--space-4) calc(var(--space-4) + 22px + var(--space-2));
 }
 
 .grade-item__drawer {
@@ -438,7 +438,7 @@
   }
 
   .grade-item__body {
-    padding: 0 var(--space-3) var(--space-3) calc(var(--space-3) + 22px + var(--space-2));
+    padding: var(--space-3) var(--space-3) var(--space-3) calc(var(--space-3) + 22px + var(--space-2));
   }
 }
 

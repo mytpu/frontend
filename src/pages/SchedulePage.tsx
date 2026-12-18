@@ -58,7 +58,7 @@ export function SchedulePage() {
   const load = useCallback(() => api.agenda(offset), [offset]);
   const agenda = useAsync(load);
   const weekStart = useMemo(() => weekMondayIso(offset, now), [offset, now]);
-  const academicSchedule = useAcademic('schedule', 0, false, weekStart);
+  const academicSchedule = useAcademic('schedule', 0, weekStart);
 
   const academicData =
     academicSchedule.state.status === 'ready' && academicSchedule.state.data.resource === 'schedule'
