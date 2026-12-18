@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
+import type { AcademicData } from '@/api/academic';
 import { useAcademic } from '@/api/useAcademic';
 import { api } from '@/api/client';
-import type { Pair, ScheduleDay } from '@/api/types';
+import type { AgendaData, Pair, ScheduleDay } from '@/api/types';
 import { CampusMapDialog } from '@/map/CampusMapDialog';
 import { buildingIdFromRoom, buildingIdOfNumber } from '@/map/buildings';
 import { minutesSinceMidnight, useNow } from '@/shared/lib/useNow';
@@ -17,7 +19,13 @@ import { ScheduleDayList } from './ScheduleDayList';
 import { ScheduleSearch } from './ScheduleSearch';
 import { TpuSearch } from './TpuSearch';
 import { WeekCalendarPopover } from './WeekCalendarPopover';
-import { academicToAgenda, shiftIso, weekMondayIso } from './scheduleAgenda';
+import {
+  academicToAgenda,
+  weekMondayIso,
+  weekOffsetOf,
+  weekSlideDirection,
+  weekdayIndexOf,
+} from './scheduleAgenda';
 
 import './schedule.css';
 import './schedule-week.css';
@@ -30,6 +38,23 @@ interface MapTarget {
   room: string;
 }
 
+type AcademicSchedule = Extract<AcademicData, { resource: 'schedule' }>;
+
+/** Показанная неделя: данные хранятся вместе со своим offset, пока грузится следующая. */
+type WeekView =
+  | { offset: number; source: 'tpu'; items: AcademicSchedule['items'] }
+  | { offset: number; source: 'demo'; agenda: AgendaData };
+
+function sameWeekView(left: WeekView | null, right: WeekView): boolean {
+  if (!left || left.offset !== right.offset || left.source !== right.source) return false;
+  if (left.source === 'tpu' && right.source === 'tpu') return left.items === right.items;
+  return left.source === 'demo' && right.source === 'demo' && left.agenda === right.agenda;
+}
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 /** Идущая пара — только у сегодняшнего дня: остальные дни просто список. */
 function runningPair(day: ScheduleDay, now: number): string | null {
   if (!day.isToday) return null;
@@ -37,15 +62,17 @@ function runningPair(day: ScheduleDay, now: number): string | null {
 }
 
 export function SchedulePage() {
-  const [offset, setOffset] = useState(0);
-  const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState('');
-  const [calendarOpen, setCalendarOpen] = useState(false);
-  const [map, setMap] = useState<MapTarget | null>(null);
-  const navRef = useRef<HTMLDivElement>(null);
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const now = useNow();
+  const [offset, setOffset] = useState(0);
+  const [query, setQuery] = useState('');
+  const [selectedIndex, setSelectedIndex] = useState(() => (now.getDay() + 6) % 7);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [map, setMap] = useState<MapTarget | null>(null);
+  const [view, setView] = useState<WeekView | null>(null);
+  const viewRef = useRef<WeekView | null>(null);
+  const navRef = useRef<HTMLDivElement>(null);
 
   const academic = params.get('academic');
 
@@ -55,29 +82,73 @@ export function SchedulePage() {
     }
   }, [academic, navigate]);
 
-  const load = useCallback(() => api.agenda(offset), [offset]);
-  const agenda = useAsync(load);
+  const loadDemo = useCallback(async () => ({ offset, data: await api.agenda(offset) }), [offset]);
+  const demo = useAsync(loadDemo);
   const weekStart = useMemo(() => weekMondayIso(offset, now), [offset, now]);
   const academicSchedule = useAcademic('schedule', 0, weekStart);
 
-  const academicData =
-    academicSchedule.state.status === 'ready' && academicSchedule.state.data.resource === 'schedule'
-      ? academicSchedule.state.data
+  const academicState = academicSchedule.state;
+  const academicData = academicState.status === 'ready' && academicState.data.resource === 'schedule'
+    ? academicState.data
+    : null;
+  /* Демо-расписание подставляем, только когда учебный API недоступен, — как и раньше. */
+  const demoAllowed = academicState.status === 'absent' || academicState.status === 'error';
+  const demoReady = demoAllowed && demo.state.status === 'ready' && demo.state.data.offset === offset
+    ? demo.state.data.data
+    : null;
+  const pendingView: WeekView | null = academicData
+    ? { offset, source: 'tpu', items: academicData.items }
+    : demoReady
+      ? { offset, source: 'demo', agenda: demoReady }
       : null;
+  /* Пока новая неделя грузится, на экране остаётся последняя показанная. */
+  const shown = view ?? pendingView;
 
-  const liveAgenda = useMemo(
-    () => (academicData ? academicToAgenda(academicData.items, offset, now) : null),
-    [academicData, offset, now],
-  );
+  const acceptView = useCallback((next: WeekView) => {
+    const current = viewRef.current;
+    if (sameWeekView(current, next)) return;
+    const direction = weekSlideDirection(current?.offset ?? null, next.offset);
+    const commit = () => {
+      viewRef.current = next;
+      setView(next);
+    };
+    viewRef.current = next;
+    if (!direction || prefersReducedMotion() || typeof document === 'undefined' ||
+        typeof document.startViewTransition !== 'function') {
+      commit();
+      return;
+    }
+    /* startViewTransition и flushSync — вне синхронного рендера React, иначе React ругается на flushSync. */
+    queueMicrotask(() => {
+      document.startViewTransition({
+        update: () => {
+          flushSync(commit);
+        },
+        types: [direction],
+      });
+    });
+  }, []);
 
-  const isAcademicLoading = academicSchedule.state.status === 'loading';
-  const data = liveAgenda ?? (!isAcademicLoading && agenda.state.status === 'ready' ? agenda.state.data : null);
-  const isLive = academicData?.source === 'tpu';
+  useEffect(() => {
+    if (academicData) acceptView({ offset, source: 'tpu', items: academicData.items });
+  }, [academicData, offset, acceptView]);
 
-  const day =
-    data?.days.find((item) => item.iso === selected) ?? data?.days.find((item) => item.isToday) ?? data?.days[0] ?? null;
+  useEffect(() => {
+    if (demoReady) acceptView({ offset, source: 'demo', agenda: demoReady });
+  }, [demoReady, offset, acceptView]);
+
+  const data = useMemo<AgendaData | null>(() => {
+    if (!shown) return null;
+    return shown.source === 'tpu' ? academicToAgenda(shown.items, shown.offset, now) : shown.agenda;
+  }, [shown, now]);
+
+  const isLive = shown?.source === 'tpu';
+  const selectedDay = data ? Math.min(selectedIndex, data.days.length - 1) : 0;
+  const day = data?.days[selectedDay] ?? null;
   const running = day ? runningPair(day, minutesSinceMidnight(now)) : null;
   const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const waiting = !data && (academicState.status === 'loading' ||
+    (academicState.status !== 'ready' && demo.state.status !== 'error' && !demoReady));
 
   useEffect(() => {
     if (!calendarOpen) return;
@@ -100,29 +171,19 @@ export function SchedulePage() {
   }
 
   function shiftWeek(delta: number) {
-    const nextOffset = offset + delta;
-    setOffset(nextOffset);
-    setSelected(nextOffset === 0 ? '' : shiftIso(day?.iso ?? todayIso, delta * 7));
+    setOffset((value) => value + delta);
     setCalendarOpen(false);
   }
 
   function jumpTo(iso: string) {
     if (iso === '') return;
-    const [year, month, dayNumber] = iso.split('-').map(Number);
-    const target = new Date(year, month - 1, dayNumber);
-    const monday = (value: Date) => {
-      const date = new Date(value.getFullYear(), value.getMonth(), value.getDate());
-      date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
-      return date;
-    };
-    const nextOffset = Math.round((monday(target).getTime() - monday(new Date()).getTime()) / (7 * 86400000));
-    setOffset(nextOffset);
-    setSelected(nextOffset === 0 && iso === todayIso ? '' : iso);
+    setOffset(weekOffsetOf(iso, now));
+    setSelectedIndex(weekdayIndexOf(iso));
   }
 
   function goToday() {
     setOffset(0);
-    setSelected('');
+    setSelectedIndex((now.getDay() + 6) % 7);
     setCalendarOpen(false);
   }
 
@@ -136,17 +197,17 @@ export function SchedulePage() {
       </PageHeader>
 
       <div className="schedule-page">
-        {academicSchedule.state.status === 'error' ? (
+        {academicState.status === 'error' ? (
           <ErrorBlock
             compact
-            message={academicSchedule.state.message}
-            onRetry={academicSchedule.state.canRetry ? academicSchedule.reload : undefined}
+            message={academicState.message}
+            onRetry={academicState.canRetry ? academicSchedule.reload : undefined}
           />
         ) : null}
 
-        {isAcademicLoading || (!liveAgenda && agenda.state.status === 'loading') ? <Skeleton lines={6} /> : null}
-        {!isAcademicLoading && !liveAgenda && agenda.state.status === 'error' ? (
-          <ErrorBlock message={agenda.state.message} onRetry={agenda.reload} />
+        {waiting ? <Skeleton lines={6} /> : null}
+        {demoAllowed && demo.state.status === 'error' ? (
+          <ErrorBlock message={demo.state.message} onRetry={demo.reload} />
         ) : null}
 
         {data && day ? (
@@ -182,7 +243,7 @@ export function SchedulePage() {
                 </button>
               </div>
 
-              {offset !== 0 || !day.isToday ? (
+              {shown && (shown.offset !== 0 || !day.isToday) ? (
                 <button className="agenda__today" type="button" onClick={goToday}>
                   Сегодня
                 </button>
@@ -206,7 +267,8 @@ export function SchedulePage() {
               query={query}
               onQuery={setQuery}
               onPick={(picked) => {
-                setSelected(picked.iso);
+                const index = data.days.findIndex((item) => item.iso === picked.iso);
+                if (index >= 0) setSelectedIndex(index);
                 /* Выбранная строка закрывает панель результатов: дальше человек смотрит день. */
                 setQuery('');
               }}
@@ -214,44 +276,46 @@ export function SchedulePage() {
             />
           </div>
 
-          <div className="agenda__days" role="tablist" aria-label="Дни недели">
-            {data.days.map((item, index) => (
-              <button
-                key={item.iso}
-                role="tab"
-                type="button"
-                aria-selected={item.iso === day.iso}
-                className="agenda__day"
-                data-on={item.iso === day.iso || undefined}
-                data-today={item.isToday || undefined}
-                onClick={() => setSelected(item.iso)}
-              >
-                <span className="agenda__wd">{WEEKDAY_SHORT[index]}</span>
-                <span className="agenda__num">{item.dateLabel.split(' ')[0]}</span>
-                <span className="agenda__load" aria-hidden="true">
-                  {Array.from({ length: LOAD_TICKS }, (_, tick) => (
-                    <span key={tick} className="agenda__tick" data-on={tick < Math.min(item.pairs.length, LOAD_TICKS) || undefined} />
-                  ))}
-                </span>
-                <span className="sr-only">{item.pairs.length} пар</span>
-              </button>
-            ))}
-          </div>
+          <div className="agenda__week">
+            <div className="agenda__days" role="tablist" aria-label="Дни недели">
+              {data.days.map((item, index) => (
+                <button
+                  key={item.iso}
+                  role="tab"
+                  type="button"
+                  aria-selected={index === selectedDay}
+                  className="agenda__day"
+                  data-on={index === selectedDay || undefined}
+                  data-today={item.isToday || undefined}
+                  onClick={() => setSelectedIndex(index)}
+                >
+                  <span className="agenda__wd">{WEEKDAY_SHORT[index]}</span>
+                  <span className="agenda__num">{item.dateLabel.split(' ')[0]}</span>
+                  <span className="agenda__load" aria-hidden="true">
+                    {Array.from({ length: LOAD_TICKS }, (_, tick) => (
+                      <span key={tick} className="agenda__tick" data-on={tick < Math.min(item.pairs.length, LOAD_TICKS) || undefined} />
+                    ))}
+                  </span>
+                  <span className="sr-only">{item.pairs.length} пар</span>
+                </button>
+              ))}
+            </div>
 
-          <div className="agenda__panel">
-            <header className="agenda__panel-head">
-              <h2 className="agenda__panel-title">
-                {day.weekday}, {day.dateLabel}
-              </h2>
-              {running ? <Chip tone="ok">идёт</Chip> : null}
-            </header>
+            <div className="agenda__panel">
+              <header className="agenda__panel-head">
+                <h2 className="agenda__panel-title">
+                  {day.weekday}, {day.dateLabel}
+                </h2>
+                {running ? <Chip tone="ok">идёт</Chip> : null}
+              </header>
 
-            <ScheduleDayList
-              day={day}
-              running={running}
-              onOpenRoom={openRoom}
-              onTeacher={(teacher) => setQuery(teacher)}
-            />
+              <ScheduleDayList
+                day={day}
+                running={running}
+                onOpenRoom={openRoom}
+                onTeacher={(teacher) => setQuery(teacher)}
+              />
+            </div>
           </div>
 
           <CampusMapDialog open={map !== null} onClose={() => setMap(null)} focus={map?.id ?? null} room={map?.room ?? ''} />
