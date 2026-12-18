@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useTheme } from '@/shared/theme/useTheme';
 
+import { MapPlaceholder } from './MapPlaceholder';
 import { createCampusScene } from './scene';
 import type { CampusSceneApi } from './scene';
 
@@ -55,7 +56,7 @@ export function CampusMapScene({ focus, route, onPick }: CampusMapSceneProps) {
 
   return (
     <div className="map-scene" ref={host} role="application" aria-label="3D-карта кампуса">
-      {!ready && !error ? <div className="map__loading" aria-live="polite">Загружаем 3D-модель…</div> : null}
+      {!ready && !error ? <MapPlaceholder label="Загружаем 3D-модель…" /> : null}
       {error ? <p className="map-scene__error">{error}</p> : null}
     </div>
   );

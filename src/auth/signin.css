@@ -19,3 +19,7 @@
 .signin__card p {
   margin: 0;
 }
+
+.signin__skeleton {
+  width: 100%;
+}

@@ -288,6 +288,24 @@
   flex: 1 1 12rem;
 }
 
+.schedule-results__skeleton-chip {
+  display: block;
+  width: 64px;
+  height: 22px;
+  border-radius: var(--r-pill);
+}
+
+.agenda__loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.agenda__loading-line {
+  display: block;
+  width: 100%;
+  height: 8px;
+}
 .agenda__days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));

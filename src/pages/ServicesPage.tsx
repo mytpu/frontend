@@ -64,6 +64,17 @@ export function ServicesPage() {
     <>
       <PageHeader title="Сервисы" />
 
+      {actions.state.status === 'loading' ? (
+        <section className="section" aria-busy="true">
+          <h2 className="section__title">Спросить помощника</h2>
+          <div className="actions" role="status" aria-label="Загружаем быстрые действия">
+            {Array.from({ length: 4 }, (_, index) => (
+              <span key={index} className="skeleton__line action-skeleton" aria-hidden="true" />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       {actions.state.status === 'ready' ? (
         <section className="section">
           <h2 className="section__title">Спросить помощника</h2>

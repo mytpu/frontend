@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Dialog } from '@/shared/ui/Dialog';
 
 import { KIND_LABEL, buildingById, buildingHref, floorOf } from './buildings';
+import { MapPlaceholder } from './MapPlaceholder';
 import { PlaceLinks } from './PlaceLinks';
 
 import './map.css';
@@ -42,7 +43,7 @@ function Body({ focus, room, onClose }: BodyProps) {
   return (
     <div className="map-dialog">
       <div className="map-dialog__stage">
-        <Suspense fallback={<p className="map__loading">Загружаем 3D-карту…</p>}>
+        <Suspense fallback={<MapPlaceholder label="Загружаем 3D-карту…" />}>
           <CampusMapScene focus={selected} route={null} onPick={(id) => setSelected(id)} />
         </Suspense>
       </div>

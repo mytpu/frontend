@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { calendarUrl, searchSchedule, ScheduleSearchError, type ScheduleResults } from '@/api/schedule';
 import { SESSION_EXPIRED } from '@/auth/session';
-import { Card, Chip, ErrorBlock } from '@/shared/ui/Card';
+import { Card, Chip, ErrorBlock, Skeleton } from '@/shared/ui/Card';
 import { Icon } from '@/shared/ui/Icon';
 
 type SearchState =
@@ -63,7 +63,19 @@ export function TpuSearch() {
           <Icon name="arrow" size={15} />
         </button>
       </form>
-      {state.status === 'loading' ? <p className="agenda__empty" role="status">Ищем расписание…</p> : null}
+      {state.status === 'loading' ? (
+        <div className="schedule-results" role="status" aria-busy="true">
+          <span className="sr-only">Ищем расписание…</span>
+          {Array.from({ length: 3 }, (_, index) => (
+            <div className="schedule-results__item" aria-hidden="true" key={index}>
+              <div className="agenda__body">
+                <Skeleton lines={2} />
+              </div>
+              <span className="skeleton__line schedule-results__skeleton-chip" />
+            </div>
+          ))}
+        </div>
+      ) : null}
       {state.status === 'error' ? (
         <ErrorBlock compact message={state.message} onRetry={retryQuery ? () => void run(retryQuery) : undefined} />
       ) : null}

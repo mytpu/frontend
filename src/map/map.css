@@ -33,8 +33,7 @@
   cursor: grabbing;
 }
 
-.map-scene__error,
-.map__loading {
+.map-scene__error {
   position: absolute;
   inset: 0;
   display: grid;
@@ -44,6 +43,20 @@
   font-size: 13px;
   text-align: center;
   pointer-events: none;
+}
+
+.map__placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: var(--surface-2);
+  pointer-events: none;
+}
+
+.map__placeholder-lines {
+  width: min(70%, 300px);
 }
 
 .map__hint {

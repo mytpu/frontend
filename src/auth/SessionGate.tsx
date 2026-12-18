@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 
 import { useAsync } from '@/shared/lib/useAsync';
 import { Logo } from '@/shared/ui/Logo';
+import { Skeleton } from '@/shared/ui/Card';
 
 import { loadViewer, SESSION_CHANNEL, SESSION_EXPIRED, ViewerContext } from './session';
 
@@ -53,7 +54,12 @@ export function SessionGate({ children }: { children: ReactNode }) {
       <section className="signin__card">
         <Logo withText />
         <h1>Вход в «Мой ТПУ»</h1>
-        {state.status === 'loading' ? <p role="status">Проверяем сессию…</p> : null}
+        {state.status === 'loading' ? (
+          <div className="signin__skeleton" role="status" aria-live="polite">
+            <span className="sr-only">Проверяем сессию…</span>
+            <Skeleton lines={3} />
+          </div>
+        ) : null}
         {state.status === 'error' ? (
           <>
             <p role="alert">{state.message}</p>

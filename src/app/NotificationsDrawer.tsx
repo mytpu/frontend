@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import type { AppNotification } from '@/api/types';
 import { Icon } from '@/shared/ui/Icon';
 import { Dialog } from '@/shared/ui/Dialog';
+import { Skeleton } from '@/shared/ui/Card';
 
 import './drawer.css';
 
@@ -60,7 +61,19 @@ export function NotificationsDrawer({
         </button>
       </div>
 
-      {loading ? <p className="drawer__hint">Загружаем уведомления…</p> : null}
+      {loading ? (
+        <div className="drawer__skeleton" role="status" aria-busy="true">
+          <span className="sr-only">Загружаем уведомления…</span>
+          {Array.from({ length: 4 }, (_, index) => (
+            <div className="drawer__skeleton-row" aria-hidden="true" key={index}>
+              <span className="note__icon drawer__skeleton-icon" />
+              <div className="note__body drawer__skeleton-body">
+                <Skeleton lines={2} />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
       {error ? <p className="drawer__hint drawer__hint--danger">{error}</p> : null}
 
       {!loading && !error && visible.length === 0 ? (
