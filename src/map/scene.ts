@@ -180,11 +180,56 @@ export function createCampusScene(host: HTMLElement, options: CampusSceneOptions
 
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
-  let down: { x: number; y: number } | null = null;
+  let down: { x: number; y: number; touch: boolean } | null = null;
+  let longPressTimer: number | null = null;
+  let longPressFired = false;
+
+  /** Корпус под точкой экрана; используется и для обычного выбора, и для долгого нажатия. */
+  function hitBuilding(clientX: number, clientY: number): string | null {
+    if (!model) return null;
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    raycaster.setFromCamera(pointer, camera);
+    const roots = [...model.buildings.values()].map((building) => building.root);
+    const hit = raycaster.intersectObjects(roots, true)
+      .find((entry) => typeof entry.object.userData.building === 'string');
+    return hit ? (hit.object.userData.building as string) : null;
+  }
+
+  function stopLongPress() {
+    if (longPressTimer !== null) {
+      clearTimeout(longPressTimer);
+      longPressTimer = null;
+    }
+  }
 
   function onPointerDown(event: PointerEvent) {
-    down = { x: event.clientX, y: event.clientY };
+    down = { x: event.clientX, y: event.clientY, touch: event.pointerType !== 'mouse' };
+    longPressFired = false;
+    stopLongPress();
     flight.cancel();
+    // На телефоне Shift+клика нет: долгое нажатие на корпус строит маршрут от выбранного.
+    if (down.touch) {
+      longPressTimer = window.setTimeout(() => {
+        longPressTimer = null;
+        if (!down || longPressFired) return;
+        const id = hitBuilding(down.x, down.y);
+        if (!id) return;
+        longPressFired = true;
+        options.onPick(id, true);
+      }, 500);
+    }
+  }
+
+  function onPointerMove(event: PointerEvent) {
+    if (!down || !down.touch) return;
+    if (Math.hypot(event.clientX - down.x, event.clientY - down.y) > 10) stopLongPress();
+  }
+
+  function onPointerCancel() {
+    down = null;
+    longPressFired = false;
+    stopLongPress();
   }
 
   /* Колесо — ручной масштаб: подлёт к корпусу сразу уступает управление, иначе камера дёргается. */
@@ -196,20 +241,21 @@ export function createCampusScene(host: HTMLElement, options: CampusSceneOptions
   function onPointerUp(event: PointerEvent) {
     if (!down) return;
     const moved = Math.hypot(event.clientX - down.x, event.clientY - down.y);
+    const touch = down.touch;
     down = null;
+    stopLongPress();
+    if (longPressFired) {
+      longPressFired = false;
+      return;
+    }
     if (moved > 6 || !model) return;
-
-    const rect = renderer.domElement.getBoundingClientRect();
-    pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
-    raycaster.setFromCamera(pointer, camera);
-
-    const roots = [...model.buildings.values()].map((building) => building.root);
-    const hit = raycaster.intersectObjects(roots, true).find((entry) => typeof entry.object.userData.building === 'string');
-    options.onPick(hit ? (hit.object.userData.building as string) : null, event.shiftKey);
+    options.onPick(hitBuilding(event.clientX, event.clientY), touch ? false : event.shiftKey);
   }
 
   renderer.domElement.addEventListener('pointerdown', onPointerDown);
+  renderer.domElement.addEventListener('pointermove', onPointerMove);
   renderer.domElement.addEventListener('pointerup', onPointerUp);
+  renderer.domElement.addEventListener('pointercancel', onPointerCancel);
   renderer.domElement.addEventListener('wheel', onWheel, { passive: true });
 
   let frame = 0;
@@ -264,7 +310,10 @@ export function createCampusScene(host: HTMLElement, options: CampusSceneOptions
       observer.disconnect();
       controls.removeEventListener('change', invalidate);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+      renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
+      renderer.domElement.removeEventListener('pointercancel', onPointerCancel);
+      stopLongPress();
       renderer.domElement.removeEventListener('wheel', onWheel);
       controls.dispose();
       if (line) {
