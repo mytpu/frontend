@@ -82,6 +82,10 @@ export async function streamChat(message: string, options: ChatOptions): Promise
         if (event) onEvent(event);
       }
     }
+    for (const chunk of sse.push(decoder.decode())) {
+      const event = toChatEvent(chunk);
+      if (event) onEvent(event);
+    }
     for (const chunk of sse.flush()) {
       const event = toChatEvent(chunk);
       if (event) onEvent(event);
