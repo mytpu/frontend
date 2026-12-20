@@ -1,4 +1,5 @@
 import type { ChatCard, DocsCardData, DocsHit, RaspCardData, RaspItem } from '@/api/types';
+import { cardUrl } from '@/shared/navigation';
 import { Icon } from '@/shared/ui/Icon';
 
 import './cards.css';
@@ -25,7 +26,7 @@ function asRasp(data: unknown): RaspCardData | null {
     const item = record(entry);
     if (!item) continue;
     const name = text(item.name);
-    const url = text(item.url);
+    const url = cardUrl(item.url, 'schedule');
     if (!name || !url) continue;
     items.push({ name, kind: text(item.kind) ?? '', url, ...(text(item.hint) ? { hint: text(item.hint) as string } : {}) });
   }
@@ -43,7 +44,7 @@ function asDocs(data: unknown): DocsCardData | null {
       const hit = record(entry);
       if (!hit) continue;
       const title = text(hit.title);
-      const url = text(hit.url);
+      const url = cardUrl(hit.url, 'document');
       if (!title || !url) continue;
       hits.push({ title, url, excerpt: text(hit.excerpt) ?? '', ...(text(hit.section) ? { section: text(hit.section) as string } : {}) });
     }

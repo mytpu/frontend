@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import { logoutUrl } from '@/shared/navigation';
 
 export interface Viewer {
   id: string;
@@ -36,5 +37,5 @@ export async function logout(): Promise<void> {
     channel.postMessage(SESSION_EXPIRED);
     channel.close();
   }
-  window.location.assign(redirect);
+  window.location.assign(logoutUrl(redirect, window.location.origin));
 }
