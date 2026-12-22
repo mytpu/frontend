@@ -74,7 +74,7 @@ export function ChatCardView({ card }: { card: ChatCard }) {
 
   if (card.tool === 'docs_search') {
     const data = asDocs(card.data);
-    if (data) return <DocsView data={data} summary={card.summary} hint={card.hint} />;
+    if (data) return <DocsView data={data} summary={card.summary} />;
   }
 
   return <GenericView card={card} />;
@@ -140,7 +140,7 @@ function RaspView({ data, summary, hint }: { data: RaspCardData; summary: string
   );
 }
 
-function DocsView({ data, summary, hint }: { data: DocsCardData; summary: string; hint?: string }) {
+function DocsView({ data, summary }: { data: DocsCardData; summary: string }) {
   return (
     <section className="card-tool">
       <CardHead title="Документы ТПУ" tool="docs_search" count={data.hits.length} />
@@ -163,8 +163,6 @@ function DocsView({ data, summary, hint }: { data: DocsCardData; summary: string
       ) : (
         <p className="card-tool__meta">По документам ТПУ ничего не нашлось.</p>
       )}
-
-      {hint ? <p className="card-tool__hint">{hint}</p> : null}
     </section>
   );
 }
