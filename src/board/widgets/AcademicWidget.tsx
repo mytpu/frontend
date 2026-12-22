@@ -1,7 +1,8 @@
-import { Fragment } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import { type AcademicData } from '@/api/academic';
+import { type AcademicData, type DisciplineRow, loadDisciplines } from '@/api/academic';
+import { SESSION_EXPIRED, useViewer } from '@/auth/session';
 import { useAcademic } from '@/api/useAcademic';
 import { minutesSinceMidnight, useNow } from '@/shared/lib/useNow';
 import { Card, Chip, ErrorBlock, Skeleton } from '@/shared/ui/Card';
@@ -26,29 +27,73 @@ export function AcademicWidget({ resource, cols, rows }: AcademicWidgetProps) {
   const { state, reload } = useAcademic(resource);
   const limit = rowsFor(cols, rows);
   const title = resource === 'schedule' ? 'Моё расписание' : 'Оценки';
+  const { id } = useViewer();
+  const [disciplineData, setDisciplineData] = useState<{
+    source: 'mock' | 'tpu'; items: DisciplineRow[];
+  } | null>(null);
+  useEffect(() => {
+    if (resource !== 'grades') {
+      setDisciplineData(null);
+      return;
+    }
+    const ctrl = new AbortController();
+    void loadDisciplines(ctrl.signal)
+      .then((data) => {
+        if (!ctrl.signal.aborted) setDisciplineData(data);
+      })
+      .catch((error: unknown) => {
+        if (ctrl.signal.aborted) return;
+        if ((error as { status?: number } | null)?.status === 401) window.dispatchEvent(new Event(SESSION_EXPIRED));
+      });
+    return () => ctrl.abort();
+  }, [id, resource]);
+  const disciplineItems = resource === 'grades' ? disciplineData?.items ?? [] : [];
+  const loaded = state.status === 'ready';
 
   return (
     <Card
       title={title}
       className="widget"
-      badge={state.status === 'ready' && state.data.source === 'mock' ? <Chip tone="demo">Демо</Chip> : undefined}
+      badge={
+        (state.status === 'ready' && state.data.source === 'mock')
+          || (resource === 'grades' && disciplineData?.source === 'mock') ? <Chip tone="demo">Демо</Chip> : undefined
+      }
     >
-      {state.status === 'loading' ? <Skeleton lines={2} /> : null}
-      {state.status === 'absent' ? <p className="widget__empty">Учебные данные не настроены на этом стенде.</p> : null}
-      {state.status === 'error' ? (
+      {state.status === 'loading' && !loaded ? <Skeleton lines={2} /> : null}
+      {state.status === 'absent' && disciplineItems.length === 0 ? <p className="widget__empty">Учебные данные не настроены на этом стенде.</p> : null}
+      {state.status === 'error' && disciplineItems.length === 0 ? (
         <ErrorBlock message={state.message} onRetry={state.canRetry ? reload : undefined} compact />
+      ) : null}
+      {resource === 'grades' && disciplineItems.length > 0 ? (
+        <Grades data={{ resource: 'grades', source: disciplineData?.source ?? 'tpu',
+          items: disciplineRowsToGrades(disciplineItems) }} limit={limit} />
       ) : null}
       {state.status === 'ready' ? (
         <>
           {state.data.resource === 'schedule' ? <Schedule data={state.data} limit={limit} /> : null}
-          {state.data.resource === 'grades' ? <Grades data={state.data} limit={limit} /> : null}
-          <Link to={resource === 'schedule' ? '/schedule' : '/academics?tab=grades'} className="btn btn--outline">
-            Открыть раздел
-          </Link>
+          {state.data.resource === 'grades' && disciplineItems.length === 0 ? <Grades data={state.data} limit={limit} /> : null}
         </>
+      ) : null}
+      {state.status === 'ready' || disciplineItems.length > 0 || resource === 'grades' ? (
+        <Link to={resource === 'schedule' ? '/schedule' : '/academics?tab=grades'} className="btn btn--outline">
+          Открыть раздел
+        </Link>
       ) : null}
     </Card>
   );
+}
+
+function disciplineRowsToGrades(rows: DisciplineRow[]): GradesData['items'] {
+  return rows.map((row) => {
+    const final = row.detail?.finalAssessment;
+    const score = row.score ?? final?.score;
+    const maxScore = final?.maxScore ?? 100;
+    return {
+      subject: row.name,
+      ...(score !== undefined && Number.isFinite(score) ? { score: Math.round(score), maxScore: Math.round(maxScore) } : {}),
+      ...(row.kind ? { kind: row.kind } : {}),
+    };
+  });
 }
 
 /** Сегодняшние пары по учебным данным: идущая пара, минуты до конца и вход на карту из аудитории. */

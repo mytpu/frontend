@@ -99,7 +99,6 @@ function RaspView({ data, summary, hint }: { data: RaspCardData; summary: string
   return (
     <section className="card-tool">
       <CardHead title="Расписание ТПУ" tool="rasp_find" count={data.total} />
-      <p className="card-tool__summary">{summary}</p>
 
       {data.items.length > 0 ? (
         <ul className="card-tool__list">
@@ -130,10 +129,10 @@ function RaspView({ data, summary, hint }: { data: RaspCardData; summary: string
           })}
         </ul>
       ) : (
-        <p className="card-tool__meta">Совпадений нет — уточните номер аудитории, группы или фамилию.</p>
+        <p className="card-tool__meta">По запросу «{summary}» совпадений не найдено — уточните группу, аудиторию или фамилию преподавателя.</p>
       )}
 
-      {hint ? <p className="card-tool__hint">{hint}</p> : null}
+      {hint && data.items.length > 0 ? <p className="card-tool__hint">{hint}</p> : null}
 
       <CampusMapDialog open={map !== null} onClose={() => setMap(null)} focus={map?.id ?? null} room={map?.room ?? ''} />
     </section>
