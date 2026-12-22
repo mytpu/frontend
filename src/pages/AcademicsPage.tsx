@@ -1,13 +1,13 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useEffect, useState, type KeyboardEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-import type { AcademicData } from '@/api/academic';
-import { useAcademic } from '@/api/useAcademic';
+import { AcademicError, loadAcademic, loadDisciplines, type AcademicData, type DisciplineRow } from '@/api/academic';
 import { ErrorBlock } from '@/shared/ui/Card';
 import { Icon } from '@/shared/ui/Icon';
 import type { IconName } from '@/shared/ui/Icon';
 import { PageHeader } from '@/shared/ui/PageHeader';
 
+import { DisciplineAbsencesView, DisciplinesView } from './DisciplinesView';
 import { convertGrade, shortKind } from './gradeConversion';
 import './study.css';
 
@@ -28,7 +28,49 @@ export function AcademicsPage() {
   const [params, setParams] = useSearchParams();
   const rawTab = params.get('tab') ?? params.get('academic');
   const tab: StudyTab = rawTab === 'absences' || rawTab === 'attendance' ? 'absences' : 'grades';
-  const { state, reload } = useAcademic(tab, 0);
+  const [dataState, setDataState] = useState<
+    | { status: 'loading' }
+    | { status: 'disciplines'; items: DisciplineRow[] }
+    | { status: 'legacy'; grades: GradeRow[]; absences: AbsenceRow[] }
+    | { status: 'absent' }
+    | { status: 'error'; message: string; canRetry: boolean }
+  >({ status: 'loading' });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    loadDisciplines(ctrl.signal)
+      .then(async (data) => {
+        if (ctrl.signal.aborted) return;
+        if (data) {
+          setDataState({ status: 'disciplines', items: data.items });
+          return;
+        }
+        const [legacyGrades, legacyAbsences] = await Promise.all([
+          loadAcademic('grades', ctrl.signal),
+          loadAcademic('absences', ctrl.signal),
+        ]);
+        if (ctrl.signal.aborted) return;
+        if (!legacyGrades && !legacyAbsences) {
+          setDataState({ status: 'absent' });
+          return;
+        }
+        setDataState({
+          status: 'legacy',
+          grades: legacyGrades?.resource === 'grades' ? legacyGrades.items : [],
+          absences: legacyAbsences?.resource === 'absences' ? legacyAbsences.items : [],
+        });
+      })
+      .catch((error: unknown) => {
+        if (ctrl.signal.aborted) return;
+        if (error instanceof AcademicError && error.status === 401) {
+          setDataState({ status: 'error', message: 'Сервис не принял сессию. Войдите снова.', canRetry: false });
+          return;
+        }
+        setDataState({ status: 'error', message: 'Не удалось загрузить учебные данные.', canRetry: true });
+      });
+    return () => ctrl.abort();
+  }, [attempt]);
 
   function selectTab(next: StudyTab) {
     const values = new URLSearchParams(params);
@@ -84,33 +126,56 @@ export function AcademicsPage() {
           aria-labelledby={`study-tab-${tab}`}
           tabIndex={0}
         >
-          {state.status === 'loading' ? <StudySkeleton /> : null}
-          {state.status === 'absent' ? (
+          {dataState.status === 'loading' ? <StudySkeleton /> : null}
+          {dataState.status === 'absent' ? (
             <EmptyStudy
-              icon="book"
+              icon={tab === 'grades' ? 'book' : 'calendar'}
               title="Раздел пока не подключён"
               text="Сервер вернул пустой ответ. Как только API начнёт отдавать данные, они появятся здесь."
             />
           ) : null}
-          {state.status === 'error' ? (
+          {dataState.status === 'error' ? (
             <ErrorBlock
               compact
-              message={state.message}
-              onRetry={state.canRetry ? reload : undefined}
+              message={dataState.message}
+              onRetry={dataState.canRetry ? () => {
+                setDataState({ status: 'loading' });
+                setAttempt((n) => n + 1);
+              } : undefined}
             />
           ) : null}
-          {state.status === 'ready' && state.data.items.length === 0 ? (
+          {dataState.status === 'disciplines' && dataState.items.length === 0 ? (
             <EmptyStudy
               icon={tab === 'grades' ? 'book' : 'calendar'}
               title={tab === 'grades' ? 'Оценок пока нет' : 'Пропусков пока нет'}
+              text="API пока не вернул дисциплины. Как только они появятся, экран заполнится автоматически."
+            />
+          ) : null}
+          {dataState.status === 'disciplines' && dataState.items.length > 0 && tab === 'grades' ? (
+            <DisciplinesView items={dataState.items} />
+          ) : null}
+          {dataState.status === 'disciplines' && dataState.items.length > 0 && tab === 'absences' ? (
+            <DisciplineAbsencesView items={dataState.items} />
+          ) : null}
+          {dataState.status === 'legacy' && tab === 'grades' && dataState.grades.length === 0 ? (
+            <EmptyStudy
+              icon="book"
+              title="Оценок пока нет"
               text="API пока не вернул записи. Как только они появятся, экран заполнится автоматически."
             />
           ) : null}
-          {state.status === 'ready' && state.data.items.length > 0 && state.data.resource === 'grades' ? (
-            <GradesView items={state.data.items as GradeRow[]} />
+          {dataState.status === 'legacy' && tab === 'grades' && dataState.grades.length > 0 ? (
+            <GradesView items={dataState.grades} />
           ) : null}
-          {state.status === 'ready' && state.data.items.length > 0 && state.data.resource === 'absences' ? (
-            <AbsencesView items={state.data.items as AbsenceRow[]} />
+          {dataState.status === 'legacy' && tab === 'absences' && dataState.absences.length === 0 ? (
+            <EmptyStudy
+              icon="calendar"
+              title="Пропусков пока нет"
+              text="API пока не вернул записи. Как только они появятся, экран заполнится автоматически."
+            />
+          ) : null}
+          {dataState.status === 'legacy' && tab === 'absences' && dataState.absences.length > 0 ? (
+            <AbsencesView items={dataState.absences} />
           ) : null}
         </div>
       </section>

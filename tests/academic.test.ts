@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import type { ViteDevServer } from 'vite';
 
 import { academicProxy } from '../tools/academic-proxy.ts';
-import { loadAcademic } from '../src/api/academic.ts';
+import { loadAcademic, loadDisciplineDetail, loadDisciplines } from '../src/api/academic.ts';
 import { convertGrade, shortKind } from '../src/pages/gradeConversion.ts';
 
 test('клиент различает реальные и демонстрационные учебные данные', async (t) => {
@@ -164,4 +164,79 @@ test('баллы переводятся в зачёт и оценку по ти�
   assert.equal(convertGrade('Сессия', 89)?.label, '4');
   assert.equal(convertGrade('Экзамен', 54)?.label, 'Не аттестован');
   assert.equal(convertGrade(undefined, 90), null);
+});
+
+test('загрузка дисциплин и деталей поддерживает дробные и пустые баллы', async (t) => {
+  const disciplines = [{
+    disciplineId: 162,
+    name: 'Операционные системы',
+    assessmentTypeId: 1,
+    kind: 'Экзамен',
+    totalHours: 108,
+    classroomHours: 56,
+    credits: 3,
+    detail: {
+      continuousAssessment: { score: 21, maxScore: 60, minScore: 33 },
+      midtermAssessment: { score: 0, maxScore: 40, minScore: 22 },
+      finalAssessment: { score: 21, maxScore: 100, minScore: 55 },
+      missedContactHours: 2,
+      gradedActivities: [{
+        type: 'Лекционное занятие',
+        number: 1,
+        name: 'КТ1',
+        required: false,
+        dueDate: '31.10.2026',
+        minScore: 0,
+        maxScore: 8,
+        score: 6.5,
+        assessmentDate: '16.11.2026',
+      }],
+    },
+  }];
+  const detail = {
+    continuousAssessment: { score: 21, maxScore: 60, minScore: 33 },
+    midtermAssessment: { score: 0, maxScore: 40, minScore: 22 },
+    finalAssessment: { score: 21, maxScore: 100, minScore: 55 },
+    missedContactHours: 0,
+    gradedActivities: [{
+      type: 'Лекционное занятие',
+      number: 1,
+      name: 'КТ1',
+      required: false,
+      dueDate: '31.10.2026',
+      minScore: 0,
+      maxScore: 8,
+      score: 6.5,
+      assessmentDate: '16.11.2026',
+    }, {
+      type: 'Лабораторная работа',
+      number: 2,
+      name: 'КТ2',
+      required: false,
+      dueDate: '30.12.2026',
+      minScore: 0,
+      maxScore: 26,
+    }],
+  };
+
+  let returnNotFound = false;
+  let lastUrl = '';
+  t.mock.method(globalThis, 'fetch', async (url: string | URL) => {
+    lastUrl = String(url);
+    if (returnNotFound) return new Response(null, { status: 404 });
+    if (lastUrl.endsWith('/disciplines')) return Response.json({ source: 'tpu', items: disciplines });
+    return Response.json({ source: 'tpu', item: detail });
+  });
+
+  const signal = new AbortController().signal;
+  assert.deepEqual(await loadDisciplines(signal), { source: 'tpu', items: disciplines });
+  assert.equal(lastUrl, '/api/ai/academic/disciplines');
+
+  const loaded = await loadDisciplineDetail(162, 1, signal);
+  assert.equal(lastUrl, '/api/ai/academic/discipline?disciplineId=162&assessmentTypeId=1');
+  assert.equal(loaded.item.gradedActivities[0]?.score, 6.5);
+  assert.equal(loaded.item.gradedActivities[1]?.score, undefined);
+
+  returnNotFound = true;
+  assert.equal(await loadDisciplines(signal), null);
 });
