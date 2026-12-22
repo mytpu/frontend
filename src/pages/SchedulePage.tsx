@@ -92,7 +92,8 @@ export function SchedulePage() {
     ? academicState.data
     : null;
   /* Демо-расписание подставляем, только когда учебный API недоступен, — как и раньше. */
-  const demoAllowed = academicState.status === 'absent' || academicState.status === 'error';
+  const demoAllowed = (academicState.status === 'absent' || academicState.status === 'error') &&
+    new URLSearchParams(window.location.search).has('demo');
   const demoReady = demoAllowed && demo.state.status === 'ready' && demo.state.data.offset === offset
     ? demo.state.data.data
     : null;
