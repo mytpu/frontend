@@ -2,6 +2,47 @@ export const ACADEMIC_ENDPOINT = '/api/ai/academic';
 
 export type AcademicResource = 'schedule' | 'attendance' | 'grades' | 'absences';
 
+export interface DisciplineRow {
+  disciplineId: number;
+  name: string;
+  assessmentTypeId: number;
+  kind?: string;
+  totalHours: number;
+  classroomHours: number;
+  credits: number;
+  score?: number;
+  gradeTitle?: string;
+  literaTitle?: string;
+  assessmentDate?: string;
+  detail?: DisciplineDetail;
+}
+
+export interface AssessmentSummary {
+  score?: number;
+  maxScore?: number;
+  minScore?: number;
+}
+
+export interface GradedActivity {
+  type?: string;
+  number?: number;
+  name?: string;
+  required: boolean;
+  dueDate?: string;
+  minScore?: number;
+  maxScore?: number;
+  score?: number;
+  assessmentDate?: string;
+}
+
+export interface DisciplineDetail {
+  continuousAssessment?: AssessmentSummary;
+  midtermAssessment?: AssessmentSummary;
+  finalAssessment?: AssessmentSummary;
+  missedContactHours?: number;
+  gradedActivities: GradedActivity[];
+}
+
 export const academicWeekdays = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'] as const;
 const dayLabels = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
 const clockTime = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
@@ -98,6 +139,114 @@ function validItem(resource: AcademicResource, item: unknown): boolean {
         row.absence >= 0 && row.absenceAll >= 0 && row.absenceAll <= 2147483647 &&
         (row.kind === undefined || typeof row.kind === 'string');
   }
+}
+
+export async function loadDisciplines(
+  signal: AbortSignal,
+): Promise<{ source: 'mock' | 'tpu'; items: DisciplineRow[] } | null> {
+  const response = await fetch(`${ACADEMIC_ENDPOINT}/disciplines`, {
+    credentials: 'same-origin',
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+    signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
+  });
+  if (response.status === 404 || (response.ok && response.headers.get('Content-Type')?.startsWith('text/html'))) {
+    return null;
+  }
+  if (!response.ok) throw new AcademicError(response.status);
+  const data = await response.json() as { source?: string; items?: unknown } | null;
+  if ((data?.source !== 'mock' && data?.source !== 'tpu') || !Array.isArray(data.items) ||
+      !data.items.every((item: unknown) => validDiscipline(item))) {
+    throw new AcademicError(503);
+  }
+  return { source: data.source, items: data.items };
+}
+
+export async function loadDisciplineDetail(
+  disciplineId: number,
+  assessmentTypeId: number,
+  signal: AbortSignal,
+): Promise<{ source: 'mock' | 'tpu'; item: DisciplineDetail }> {
+  const query = new URLSearchParams({
+    disciplineId: String(disciplineId),
+    assessmentTypeId: String(assessmentTypeId),
+  });
+  const response = await fetch(`${ACADEMIC_ENDPOINT}/discipline?${query.toString()}`, {
+    credentials: 'same-origin',
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+    signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
+  });
+  if (!response.ok) throw new AcademicError(response.status);
+  const data = await response.json() as { source?: string; item?: unknown } | null;
+  if ((data?.source !== 'mock' && data?.source !== 'tpu') || !validDetail(data.item)) {
+    throw new AcademicError(503);
+  }
+  return { source: data.source, item: data.item };
+}
+
+function isFiniteNonNeg(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
+function isOptionalFiniteNonNeg(value: unknown): boolean {
+  return value === undefined || isFiniteNonNeg(value);
+}
+
+function isOptionalString(value: unknown): boolean {
+  return value === undefined || typeof value === 'string';
+}
+
+function validDiscipline(item: unknown): item is DisciplineRow {
+  if (typeof item !== 'object' || item === null) return false;
+  const row = item as Record<string, unknown>;
+  return typeof row.disciplineId === 'number' && Number.isInteger(row.disciplineId) && row.disciplineId > 0 &&
+    typeof row.assessmentTypeId === 'number' && Number.isInteger(row.assessmentTypeId) && row.assessmentTypeId > 0 &&
+    typeof row.name === 'string' && row.name.trim().length > 0 &&
+    typeof row.totalHours === 'number' && Number.isInteger(row.totalHours) && row.totalHours >= 0 &&
+    typeof row.classroomHours === 'number' && Number.isInteger(row.classroomHours) && row.classroomHours >= 0 &&
+    typeof row.credits === 'number' && Number.isInteger(row.credits) && row.credits >= 0 &&
+    isOptionalString(row.kind) &&
+    isOptionalFiniteNonNeg(row.score) &&
+    isOptionalString(row.gradeTitle) &&
+    isOptionalString(row.literaTitle) &&
+    isOptionalString(row.assessmentDate) &&
+    (row.detail === undefined || validDetail(row.detail));
+}
+
+function validSummary(value: unknown): boolean {
+  if (value === undefined) return true;
+  if (typeof value !== 'object' || value === null) return false;
+  const obj = value as Record<string, unknown>;
+  return isOptionalFiniteNonNeg(obj.score) &&
+    isOptionalFiniteNonNeg(obj.maxScore) &&
+    isOptionalFiniteNonNeg(obj.minScore);
+}
+
+function validActivity(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  const obj = value as Record<string, unknown>;
+  return isOptionalString(obj.type) &&
+    (obj.number === undefined || (typeof obj.number === 'number' && Number.isInteger(obj.number) && obj.number >= 0)) &&
+    isOptionalString(obj.name) &&
+    typeof obj.required === 'boolean' &&
+    isOptionalString(obj.dueDate) &&
+    isOptionalFiniteNonNeg(obj.minScore) &&
+    isOptionalFiniteNonNeg(obj.maxScore) &&
+    isOptionalFiniteNonNeg(obj.score) &&
+    isOptionalString(obj.assessmentDate);
+}
+
+function validDetail(value: unknown): value is DisciplineDetail {
+  if (typeof value !== 'object' || value === null) return false;
+  const obj = value as Record<string, unknown>;
+  return validSummary(obj.continuousAssessment) &&
+    validSummary(obj.midtermAssessment) &&
+    validSummary(obj.finalAssessment) &&
+    (obj.missedContactHours === undefined ||
+      (typeof obj.missedContactHours === 'number' && Number.isInteger(obj.missedContactHours) && obj.missedContactHours >= 0)) &&
+    Array.isArray(obj.gradedActivities) &&
+    obj.gradedActivities.every(validActivity);
 }
 
 export class AcademicError extends Error {
