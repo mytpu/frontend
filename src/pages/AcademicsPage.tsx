@@ -1,7 +1,15 @@
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-import { AcademicError, loadAcademic, loadDisciplines, type AcademicData, type DisciplineRow } from '@/api/academic';
+import {
+  AcademicError,
+  loadAcademic,
+  loadDisciplines,
+  loadStudies,
+  type AcademicData,
+  type DisciplineRow,
+  type StudyRow,
+} from '@/api/academic';
 import { ErrorBlock } from '@/shared/ui/Card';
 import { Icon } from '@/shared/ui/Icon';
 import type { IconName } from '@/shared/ui/Icon';
@@ -14,6 +22,7 @@ import './study.css';
 type StudyTab = 'grades' | 'absences';
 type GradeRow = Extract<AcademicData, { resource: 'grades' }>['items'][number];
 type AbsenceRow = Extract<AcademicData, { resource: 'absences' }>['items'][number];
+type StudiesState = { status: 'loading' } | { status: 'ready'; items: StudyRow[] };
 
 const TABS: { id: StudyTab; label: string }[] = [
   { id: 'grades', label: 'Оценки' },
@@ -24,26 +33,59 @@ function percentOf(score: number, maxScore: number): number {
   return Math.max(0, Math.min(100, Math.round((score / maxScore) * 100)));
 }
 
+function parseStudyParam(value: string | null): number | undefined {
+  if (!value || !/^[1-9][0-9]{0,14}$/.test(value)) return undefined;
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) ? parsed : undefined;
+}
+
+function pickStudy(items: StudyRow[], requested: number | undefined): number | undefined {
+  if (requested !== undefined && items.some((item) => item.studyId === requested)) return requested;
+  return items.find((item) => item.current)?.studyId ?? items[0]?.studyId;
+}
+
 export function AcademicsPage() {
   const [params, setParams] = useSearchParams();
   const rawTab = params.get('tab') ?? params.get('academic');
   const tab: StudyTab = rawTab === 'absences' || rawTab === 'attendance' ? 'absences' : 'grades';
   const [dataState, setDataState] = useState<
     | { status: 'loading' }
-    | { status: 'disciplines'; items: DisciplineRow[] }
+    | { status: 'disciplines'; items: DisciplineRow[]; studyId?: number }
     | { status: 'legacy'; grades: GradeRow[]; absences: AbsenceRow[] }
     | { status: 'absent' }
     | { status: 'error'; message: string; canRetry: boolean }
   >({ status: 'loading' });
+  const [studiesState, setStudiesState] = useState<StudiesState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
+  const requestedStudy = parseStudyParam(params.get('study'));
+  const studies = studiesState.status === 'ready' ? studiesState.items : [];
+  const selectedStudyId = pickStudy(studies, requestedStudy);
+  const studiesReady = studiesState.status === 'ready';
+  const viewState = dataState.status === 'disciplines' && dataState.studyId !== selectedStudyId
+    ? { status: 'loading' as const }
+    : dataState;
 
   useEffect(() => {
     const ctrl = new AbortController();
-    loadDisciplines(ctrl.signal)
+    loadStudies(ctrl.signal)
+      .then((data) => {
+        if (!ctrl.signal.aborted) setStudiesState({ status: 'ready', items: data?.items ?? [] });
+      })
+      .catch(() => {
+        // Список групп вспомогательный: старый бэкенд или сбой не должен закрывать «Учёбу».
+        if (!ctrl.signal.aborted) setStudiesState({ status: 'ready', items: [] });
+      });
+    return () => ctrl.abort();
+  }, []);
+
+  useEffect(() => {
+    if (!studiesReady) return;
+    const ctrl = new AbortController();
+    loadDisciplines(ctrl.signal, selectedStudyId)
       .then(async (data) => {
         if (ctrl.signal.aborted) return;
         if (data) {
-          setDataState({ status: 'disciplines', items: data.items });
+          setDataState({ status: 'disciplines', items: data.items, studyId: selectedStudyId });
           return;
         }
         const [legacyGrades, legacyAbsences] = await Promise.all([
@@ -70,12 +112,18 @@ export function AcademicsPage() {
         setDataState({ status: 'error', message: 'Не удалось загрузить учебные данные.', canRetry: true });
       });
     return () => ctrl.abort();
-  }, [attempt]);
+  }, [attempt, selectedStudyId, studiesReady]);
 
   function selectTab(next: StudyTab) {
     const values = new URLSearchParams(params);
     values.delete('academic');
     values.set('tab', next);
+    setParams(values, { replace: true });
+  }
+
+  function selectStudy(next: number) {
+    const values = new URLSearchParams(params);
+    values.set('study', String(next));
     setParams(values, { replace: true });
   }
 
@@ -99,6 +147,23 @@ export function AcademicsPage() {
       <PageHeader title="Учёба" />
 
       <section className="study">
+        {studies.length > 1 ? (
+          <div className="study__groups" role="group" aria-label="Группа">
+            {studies.map((study) => (
+              <button
+                key={study.studyId}
+                className="study__group"
+                type="button"
+                aria-pressed={study.studyId === selectedStudyId}
+                onClick={() => selectStudy(study.studyId)}
+              >
+                <span>{study.groupTitle}</span>
+                <span className="study__group-semester">{study.semester} семестр</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+
         <div className="study__bar">
           <div className="study__tabs" role="tablist" aria-label="Учебные данные">
             {TABS.map((item, index) => (
@@ -126,56 +191,60 @@ export function AcademicsPage() {
           aria-labelledby={`study-tab-${tab}`}
           tabIndex={0}
         >
-          {dataState.status === 'loading' ? <StudySkeleton /> : null}
-          {dataState.status === 'absent' ? (
+          {viewState.status === 'loading' ? <StudySkeleton /> : null}
+          {viewState.status === 'absent' ? (
             <EmptyStudy
               icon={tab === 'grades' ? 'book' : 'calendar'}
               title="Раздел пока не подключён"
               text="Сервер вернул пустой ответ. Как только API начнёт отдавать данные, они появятся здесь."
             />
           ) : null}
-          {dataState.status === 'error' ? (
+          {viewState.status === 'error' ? (
             <ErrorBlock
               compact
-              message={dataState.message}
-              onRetry={dataState.canRetry ? () => {
+              message={viewState.message}
+              onRetry={viewState.canRetry ? () => {
                 setDataState({ status: 'loading' });
                 setAttempt((n) => n + 1);
               } : undefined}
             />
           ) : null}
-          {dataState.status === 'disciplines' && dataState.items.length === 0 ? (
+          {viewState.status === 'disciplines' && viewState.items.length === 0 ? (
             <EmptyStudy
               icon={tab === 'grades' ? 'book' : 'calendar'}
               title={tab === 'grades' ? 'Оценок пока нет' : 'Пропусков пока нет'}
               text="API пока не вернул дисциплины. Как только они появятся, экран заполнится автоматически."
             />
           ) : null}
-          {dataState.status === 'disciplines' && dataState.items.length > 0 && tab === 'grades' ? (
-            <DisciplinesView items={dataState.items} />
+          {viewState.status === 'disciplines' && viewState.items.length > 0 && tab === 'grades' ? (
+            <DisciplinesView key={selectedStudyId ?? 0} items={viewState.items} studyId={selectedStudyId} />
           ) : null}
-          {dataState.status === 'disciplines' && dataState.items.length > 0 && tab === 'absences' ? (
-            <DisciplineAbsencesView items={dataState.items} />
+          {viewState.status === 'disciplines' && viewState.items.length > 0 && tab === 'absences' ? (
+            <DisciplineAbsencesView
+              key={selectedStudyId ?? 0}
+              items={viewState.items}
+              studyId={selectedStudyId}
+            />
           ) : null}
-          {dataState.status === 'legacy' && tab === 'grades' && dataState.grades.length === 0 ? (
+          {viewState.status === 'legacy' && tab === 'grades' && viewState.grades.length === 0 ? (
             <EmptyStudy
               icon="book"
               title="Оценок пока нет"
               text="API пока не вернул записи. Как только они появятся, экран заполнится автоматически."
             />
           ) : null}
-          {dataState.status === 'legacy' && tab === 'grades' && dataState.grades.length > 0 ? (
-            <GradesView items={dataState.grades} />
+          {viewState.status === 'legacy' && tab === 'grades' && viewState.grades.length > 0 ? (
+            <GradesView items={viewState.grades} />
           ) : null}
-          {dataState.status === 'legacy' && tab === 'absences' && dataState.absences.length === 0 ? (
+          {viewState.status === 'legacy' && tab === 'absences' && viewState.absences.length === 0 ? (
             <EmptyStudy
               icon="calendar"
               title="Пропусков пока нет"
               text="API пока не вернул записи. Как только они появятся, экран заполнится автоматически."
             />
           ) : null}
-          {dataState.status === 'legacy' && tab === 'absences' && dataState.absences.length > 0 ? (
-            <AbsencesView items={dataState.absences} />
+          {viewState.status === 'legacy' && tab === 'absences' && viewState.absences.length > 0 ? (
+            <AbsencesView items={viewState.absences} />
           ) : null}
         </div>
       </section>

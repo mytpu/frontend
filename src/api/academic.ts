@@ -17,6 +17,13 @@ export interface DisciplineRow {
   detail?: DisciplineDetail;
 }
 
+export interface StudyRow {
+  studyId: number;
+  groupTitle: string;
+  semester: number;
+  current: boolean;
+}
+
 export interface AssessmentSummary {
   score?: number;
   maxScore?: number;
@@ -143,8 +150,10 @@ function validItem(resource: AcademicResource, item: unknown): boolean {
 
 export async function loadDisciplines(
   signal: AbortSignal,
+  studyId?: number,
 ): Promise<{ source: 'mock' | 'tpu'; items: DisciplineRow[] } | null> {
-  const response = await fetch(`${ACADEMIC_ENDPOINT}/disciplines`, {
+  const query = studyId === undefined ? '' : `?studyId=${encodeURIComponent(String(studyId))}`;
+  const response = await fetch(`${ACADEMIC_ENDPOINT}/disciplines${query}`, {
     credentials: 'same-origin',
     headers: { Accept: 'application/json' },
     cache: 'no-store',
@@ -166,11 +175,13 @@ export async function loadDisciplineDetail(
   disciplineId: number,
   assessmentTypeId: number,
   signal: AbortSignal,
+  studyId?: number,
 ): Promise<{ source: 'mock' | 'tpu'; item: DisciplineDetail }> {
   const query = new URLSearchParams({
     disciplineId: String(disciplineId),
     assessmentTypeId: String(assessmentTypeId),
   });
+  if (studyId !== undefined) query.set('studyId', String(studyId));
   const response = await fetch(`${ACADEMIC_ENDPOINT}/discipline?${query.toString()}`, {
     credentials: 'same-origin',
     headers: { Accept: 'application/json' },
@@ -183,6 +194,42 @@ export async function loadDisciplineDetail(
     throw new AcademicError(503);
   }
   return { source: data.source, item: data.item };
+}
+
+/** Записи обучения пользователя (группы). Старый бэкенд без /studies → null, как у дисциплин. */
+export async function loadStudies(
+  signal: AbortSignal,
+): Promise<{ source: 'mock' | 'tpu'; items: StudyRow[] } | null> {
+  const response = await fetch(`${ACADEMIC_ENDPOINT}/studies`, {
+    credentials: 'same-origin',
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+    signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
+  });
+  if (response.status === 404 || (response.ok && response.headers.get('Content-Type')?.startsWith('text/html'))) {
+    return null;
+  }
+  if (!response.ok) throw new AcademicError(response.status);
+  const data = await response.json() as { source?: string; items?: unknown } | null;
+  if ((data?.source !== 'mock' && data?.source !== 'tpu') || !Array.isArray(data.items) ||
+      !data.items.every((item: unknown) => validStudy(item))) {
+    throw new AcademicError(503);
+  }
+  const items = data.items as StudyRow[];
+  if (items.length > 0 && (items.filter((item) => item.current).length !== 1 ||
+      new Set(items.map((item) => item.studyId)).size !== items.length)) {
+    throw new AcademicError(503);
+  }
+  return { source: data.source, items };
+}
+
+function validStudy(item: unknown): item is StudyRow {
+  if (typeof item !== 'object' || item === null) return false;
+  const row = item as Record<string, unknown>;
+  return typeof row.studyId === 'number' && Number.isSafeInteger(row.studyId) && row.studyId > 0 &&
+    typeof row.groupTitle === 'string' && row.groupTitle.trim().length > 0 &&
+    typeof row.semester === 'number' && Number.isSafeInteger(row.semester) && row.semester > 0 &&
+    typeof row.current === 'boolean';
 }
 
 function isFiniteNonNeg(value: unknown): value is number {

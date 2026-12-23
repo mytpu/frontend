@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import type { ViteDevServer } from 'vite';
 
 import { academicProxy } from '../tools/academic-proxy.ts';
-import { loadAcademic, loadDisciplineDetail, loadDisciplines } from '../src/api/academic.ts';
+import { loadAcademic, loadDisciplineDetail, loadDisciplines, loadStudies } from '../src/api/academic.ts';
 import { convertGrade, shortKind } from '../src/pages/gradeConversion.ts';
 
 test('клиент различает реальные и демонстрационные учебные данные', async (t) => {
@@ -239,4 +239,41 @@ test('загрузка дисциплин и деталей поддержива
 
   returnNotFound = true;
   assert.equal(await loadDisciplines(signal), null);
+});
+
+test('записи обучения загружаются списком, выбор группы передаётся в запросы', async (t) => {
+  const studies = [
+    { studyId: 195694, groupTitle: 'ОП23И', semester: 4, current: false },
+    { studyId: 195655, groupTitle: 'ОП23Ф', semester: 4, current: false },
+    { studyId: 193295, groupTitle: '8К32', semester: 7, current: true },
+  ];
+  let lastUrl = '';
+  let studiesStatus = 200;
+  let studiesItems = studies;
+  t.mock.method(globalThis, 'fetch', async (url: string | URL) => {
+    lastUrl = String(url);
+    if (lastUrl.endsWith('/studies')) {
+      if (studiesStatus !== 200) return new Response(null, { status: studiesStatus });
+      return Response.json({ source: 'tpu', items: studiesItems });
+    }
+    if (lastUrl.includes('/disciplines')) return Response.json({ source: 'tpu', items: [] });
+    return Response.json({ source: 'tpu', item: { gradedActivities: [] } });
+  });
+
+  const signal = new AbortController().signal;
+  assert.deepEqual(await loadStudies(signal), { source: 'tpu', items: studies });
+  assert.equal(lastUrl, '/api/ai/academic/studies');
+
+  await loadDisciplines(signal, 193295);
+  assert.equal(lastUrl, '/api/ai/academic/disciplines?studyId=193295');
+  await loadDisciplineDetail(162, 1, signal, 193295);
+  assert.equal(lastUrl, '/api/ai/academic/discipline?disciplineId=162&assessmentTypeId=1&studyId=193295');
+
+  studiesItems = [
+    { studyId: 195694, groupTitle: 'ОП23И', semester: 4, current: true },
+    { studyId: 193295, groupTitle: '8К32', semester: 7, current: true },
+  ];
+  await assert.rejects(loadStudies(signal));
+  studiesStatus = 404;
+  assert.equal(await loadStudies(signal), null);
 });
