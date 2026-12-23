@@ -6,6 +6,7 @@ import {
   B24_FIELDS,
   applyTicketFields,
   onFormShow,
+  openTicketForm,
   ticketDraftFields,
   ticketFields,
   ticketUserFields,
@@ -67,4 +68,46 @@ test('пустое свойство удаляется из формы', () => {
   applyTicketFields(form, [{ key: B24_FIELDS.phone, value: '' }]);
   assert.equal(form.getProperties?.()[B24_FIELDS.phone], undefined);
   assert.equal(form.getProperties?.()[B24_FIELDS.corpLogin], 'old');
+});
+
+test('после показа формы поля пользователя и черновик очищаются из памяти', () => {
+  type ShowHandler = (event: { detail: TicketForm }) => void;
+  let show: ShowHandler | undefined;
+  let clicks = 0;
+  const fakeDocument = {
+    addEventListener: (name: string, handler: ShowHandler) => {
+      if (name === 'b24:form:show') show = handler;
+    },
+    createElement: (tag: string) => {
+      const element: Record<string, unknown> = {
+        dataset: {},
+        append: () => {},
+        remove: () => {},
+        addEventListener: () => {},
+      };
+      if (tag === 'button') element.click = () => { clicks += 1; };
+      return element;
+    },
+    body: { append: () => {} },
+  };
+  const globals = globalThis as { window?: unknown; document?: unknown };
+  globals.window = { setTimeout: (fn: () => void) => { fn(); return 0; } };
+  globals.document = fakeDocument;
+  try {
+    openTicketForm(user, { subject: 'Тема', description: 'Черновик' });
+    assert.equal(clicks, 1);
+
+    const form = fakeForm(15);
+    show?.({ detail: form });
+    assert.equal(form.getProperties?.()[B24_FIELDS.corpLogin], 'student42');
+    assert.equal(form.getProperties?.()[B24_FIELDS.subject], 'Тема');
+
+    const next = fakeForm(15);
+    show?.({ detail: next });
+    assert.equal(next.getProperties?.()[B24_FIELDS.corpLogin], undefined);
+    assert.equal(next.getProperties?.()[B24_FIELDS.subject], undefined);
+  } finally {
+    delete globals.window;
+    delete globals.document;
+  }
 });
