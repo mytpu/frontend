@@ -5,6 +5,7 @@ import { CampusMapPage } from '@/map/CampusMapPage';
 import { AcademicsPage } from '@/pages/AcademicsPage';
 import { AssistantPage } from '@/pages/AssistantPage';
 import { HomePage } from '@/pages/HomePage';
+import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { SchedulePage } from '@/pages/SchedulePage';
 import { ServicesPage } from '@/pages/ServicesPage';
@@ -28,7 +29,7 @@ export function App() {
               <Route path="map" element={<CampusMapPage />} />
               <Route path="services" element={<ServicesPage />} />
               <Route path="profile" element={<ProfilePage />} />
-              <Route path="*" element={<HomePage />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>
         </BrowserRouter>
