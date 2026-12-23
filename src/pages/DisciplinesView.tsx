@@ -35,7 +35,7 @@ function keyOf(row: DisciplineRow): string {
   return `${row.disciplineId}:${row.assessmentTypeId}`;
 }
 
-function useDetailRetry() {
+function useDetailRetry(studyId?: number) {
   const [overrides, setOverrides] = useState<Record<string, RetryState>>({});
   const controllers = useRef<Map<string, AbortController>>(new Map());
 
@@ -54,7 +54,7 @@ function useDetailRetry() {
     controllers.current.set(key, ctrl);
     setOverrides((prev) => ({ ...prev, [key]: { status: 'loading' } }));
 
-    loadDisciplineDetail(row.disciplineId, row.assessmentTypeId, ctrl.signal)
+    loadDisciplineDetail(row.disciplineId, row.assessmentTypeId, ctrl.signal, studyId)
       .then((res) => {
         if (ctrl.signal.aborted) return;
         setOverrides((prev) => ({ ...prev, [key]: { status: 'ready', item: res.item } }));
@@ -86,9 +86,9 @@ function useDetailRetry() {
 }
 
 /** Вкладка «Оценки»: без пропусков (они живут во вкладке «Посещения»). */
-export function DisciplinesView({ items }: { items: DisciplineRow[] }) {
+export function DisciplinesView({ items, studyId }: { items: DisciplineRow[]; studyId?: number }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const { resolve, retry } = useDetailRetry();
+  const { resolve, retry } = useDetailRetry(studyId);
 
   const totalCredits = items.reduce((sum, item) => sum + item.credits, 0);
   const percents: { subject: string; percent: number }[] = [];
@@ -297,9 +297,9 @@ function DisciplineDetailBody({ detail, row }: { detail: DisciplineDetail; row: 
 }
 
 /** Вкладка «Посещения»: использует missedContactHours из get-discipline-detail и classroomHours/kind из get-disciplines. */
-export function DisciplineAbsencesView({ items }: { items: DisciplineRow[] }) {
+export function DisciplineAbsencesView({ items, studyId }: { items: DisciplineRow[]; studyId?: number }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const { resolve, retry } = useDetailRetry();
+  const { resolve, retry } = useDetailRetry(studyId);
 
   const missed = items.reduce((sum, row) => sum + (resolve(row).detail?.missedContactHours ?? 0), 0);
   const total = items.reduce((sum, row) => sum + row.classroomHours, 0);
