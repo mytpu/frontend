@@ -6,8 +6,8 @@ import type { ThemeMode } from '@/shared/theme/context';
 import { applyTheme, disposeModel, highlight, loadCampus, routeLine } from './campus';
 import type { CampusModel } from './campus';
 import { createFlight } from './flight';
-import { createStreetLabels } from './streetLabels';
-import type { StreetLabelLayer } from './streetLabels';
+import { createRoadLabels } from './roadLabels';
+import type { RoadLabelLayer } from './roadLabels';
 
 export interface CampusSceneApi {
   setTheme: (mode: ThemeMode) => void;
@@ -31,6 +31,8 @@ const LIMIT = 900;
 const SKY = { light: 0xe2e9e6, graphite: 0x0b0b0d } as const;
 const GROUND = { light: 0xe9eeeb, graphite: 0x121214 } as const;
 const ACCENT = { light: 0x0b7a37, graphite: 0x2fcb53 } as const;
+/* Ближе этого камера уже разглядывает корпус: подписи улиц на земле стали бы гигантскими. */
+const LABEL_MIN_DISTANCE = 800;
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
@@ -104,7 +106,7 @@ export function createCampusScene(host: HTMLElement, options: CampusSceneOptions
   let selected: string | null = null;
   let route: [string, string] | null = null;
   let line: THREE.Line | null = null;
-  let labels: StreetLabelLayer | null = null;
+  let labels: RoadLabelLayer | null = null;
   let dead = false;
 
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -120,6 +122,7 @@ export function createCampusScene(host: HTMLElement, options: CampusSceneOptions
     (ring.material as THREE.MeshBasicMaterial).color.set(ACCENT[next]);
     hemi.intensity = next === 'light' ? (narrow ? 1 : 1.15) : 0.5;
     sun.intensity = next === 'light' ? (narrow ? 2.4 : 2.1) : 0.75;
+    labels?.setTheme(next);
     if (model) {
       applyTheme(model, next);
       highlight(model, next, selected);
@@ -171,8 +174,13 @@ export function createCampusScene(host: HTMLElement, options: CampusSceneOptions
       }
       model = loaded;
       scene.add(loaded.group);
-      /* Подписи улиц — после модели: до её загрузки поверх сцены висит плейсхолдер. */
-      labels = createStreetLabels(host, invalidate);
+      /* Надписи улиц лежат на дорогах модели и перекрашиваются вместе с темой. */
+      labels = createRoadLabels(scene, {
+        theme,
+        anisotropy: renderer.capabilities.getMaxAnisotropy(),
+        scale: narrow ? 1.3 : 1,
+        onChange: invalidate,
+      });
       paintTheme(theme);
       focusOn(selected);
       paintRoute();
@@ -286,8 +294,7 @@ export function createCampusScene(host: HTMLElement, options: CampusSceneOptions
       clamp(controls.target.z, -LIMIT, LIMIT),
     );
     controls.update();
-    camera.updateMatrixWorld();
-    labels?.update(camera, viewWidth, viewHeight);
+    labels?.setVisible(camera.position.distanceTo(controls.target) >= LABEL_MIN_DISTANCE);
     renderer.render(scene, camera);
 
     if (moving) invalidate();
@@ -296,14 +303,9 @@ export function createCampusScene(host: HTMLElement, options: CampusSceneOptions
   /* Инерция OrbitControls сама просит следующий кадр: без движения события нет — цикл засыпает. */
   controls.addEventListener('change', invalidate);
 
-  let viewWidth = host.clientWidth || 1;
-  let viewHeight = host.clientHeight || 1;
-
   const observer = new ResizeObserver(([entry]) => {
     const width = entry.contentRect.width || 1;
     const height = entry.contentRect.height || 1;
-    viewWidth = width;
-    viewHeight = height;
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
