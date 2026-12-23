@@ -5,6 +5,7 @@
 
 export const B24_FORM_ID = '15';
 export const B24_LOADER = 'https://crm-office.tpu.ru/upload/crm/form/loader_15_6p7pd6.js';
+export const B24_LOAD_ERROR = 'Не удалось загрузить форму ТПУ. Проверьте подключение и попробуйте ещё раз.';
 
 /** Коды полей формы (лоадер 15/6p7pd6, 23.12.2026) и скрытые параметры из инструкции ТПУ. */
 export const B24_FIELDS = {
@@ -40,6 +41,10 @@ export interface TicketForm {
   identification?: { id?: string | number };
   getProperties?: () => Record<string, string>;
   setProperty?: (key: string, value: string) => void;
+}
+
+export interface OpenTicketOptions {
+  onError?: (message: string) => void;
 }
 
 /** Пять скрытых параметров пользователя. Пустые значения не передаём. */
@@ -111,37 +116,65 @@ function registerEventHandler(): void {
 
 let loaderScript: HTMLScriptElement | null = null;
 let serviceButton: HTMLButtonElement | null = null;
+let loaderContainer: HTMLDivElement | null = null;
+let loaderReady = false;
+let pendingOpen: (() => void) | null = null;
+let pendingError: ((message: string) => void) | null = null;
 
 /** Лоадер и кнопку вставляем один раз; кнопку не пересоздаём (React её не трогает). */
 export function ensureTicketLoader(): void {
   if (typeof document === 'undefined' || loaderScript) return;
   registerEventHandler();
-  loaderScript = document.createElement('script');
-  loaderScript.src = B24_LOADER;
-  loaderScript.async = true;
-  loaderScript.dataset.b24Form = 'click/15/6p7pd6';
-  loaderScript.dataset.skipMoving = 'true';
-  loaderScript.addEventListener('error', () => {
-    loaderScript?.remove();
-    loaderScript = null;
-    currentFields = [];
+  const script = document.createElement('script');
+  script.src = B24_LOADER;
+  script.async = true;
+  script.dataset.b24Form = 'click/15/6p7pd6';
+  script.dataset.skipMoving = 'true';
+  script.addEventListener('load', () => {
+    loaderReady = true;
+    pendingError = null;
+    const open = pendingOpen;
+    pendingOpen = null;
+    open?.();
   });
-  serviceButton = document.createElement('button');
-  serviceButton.type = 'button';
-  serviceButton.hidden = true;
-  serviceButton.dataset.mytpuTicketButton = 'true';
+  script.addEventListener('error', () => {
+    const onError = pendingError;
+    loaderContainer?.remove();
+    loaderContainer = null;
+    loaderScript = null;
+    serviceButton = null;
+    loaderReady = false;
+    pendingOpen = null;
+    pendingError = null;
+    currentFields = [];
+    onError?.(B24_LOAD_ERROR);
+  });
+  loaderScript = script;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.hidden = true;
+  button.dataset.mytpuTicketButton = 'true';
+  serviceButton = button;
   const container = document.createElement('div');
   container.id = 'mytpu-b24-ticket-form';
-  container.hidden = true;
-  container.append(loaderScript, serviceButton);
+  // Контейнер не прячем: виджет Bitrix24 иначе не находит цель для IntersectionObserver.
+  container.append(script, button);
   document.body.append(container);
+  loaderContainer = container;
 }
 
 /** Открыть форму ТПУ с данными пользователя и черновиком: клик по служебной кнопке. */
-export function openTicketForm(user: TicketUser, draft: TicketDraft): void {
+export function openTicketForm(user: TicketUser, draft: TicketDraft, options: OpenTicketOptions = {}): void {
   currentFields = ticketFields(user, draft);
+  pendingError = options.onError ?? null;
   ensureTicketLoader();
-  window.setTimeout(() => {
+  if (loaderReady) {
+    pendingError = null;
     serviceButton?.click();
-  }, 0);
+    return;
+  }
+  // Лоадер грузится асинхронно и вешает обработчик клика только после загрузки: ждём load, а не setTimeout 0.
+  pendingOpen = () => {
+    serviceButton?.click();
+  };
 }

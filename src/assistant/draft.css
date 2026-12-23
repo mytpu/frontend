@@ -89,6 +89,11 @@
   font-size: 12px;
 }
 
+.draft__error {
+  color: var(--danger);
+  font-size: 12px;
+}
+
 .draft__review {
   display: grid;
   grid-template-columns: 90px minmax(0, 1fr);
@@ -118,4 +123,3 @@
     gap: var(--space-1);
   }
 }
-
