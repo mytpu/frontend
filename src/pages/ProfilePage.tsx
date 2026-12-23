@@ -53,7 +53,7 @@ export function ProfilePage() {
           >
             <span className="theme-card__preview theme-card__preview--light" aria-hidden="true" />
             <span className="theme-card__name">Светлая</span>
-            <span className="theme-card__hint">цвета «Оригами», по умолчанию</span>
+            <span className="theme-card__hint">цвета «Оригами»</span>
           </button>
           <button
             className={`theme-card${mode === 'graphite' ? ' theme-card--on' : ''}`}
