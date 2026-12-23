@@ -17,14 +17,31 @@ import {
 
 const user: TicketUser = { id: '123456', email: 'student@example.test', login: 'student42' };
 
-function fakeForm(id: string | number, props: Record<string, string> = {}) {
+function fakeForm(
+  id: string | number,
+  props: Record<string, string> = {},
+  fieldValues: Record<string, string> = {},
+) {
   const properties = { ...props };
+  const controls = Object.fromEntries(
+    [B24_FIELDS.subject, B24_FIELDS.text].map((name) => [
+      name,
+      {
+        name,
+        value: () => fieldValues[name] ?? '',
+        setValues: (values: string[]) => {
+          fieldValues[name] = values[0] ?? '';
+        },
+      },
+    ]),
+  );
   const form: TicketForm = {
     identification: { id },
     getProperties: () => properties,
     setProperty: (key, value) => {
       properties[key] = value;
     },
+    getFields: () => Object.values(controls),
   };
   return form;
 }
@@ -54,14 +71,20 @@ test('видимые поля: тема и текст заявки', () => {
 
 test('обработчик показа подставляет поля только у формы 15', () => {
   const fields = ticketFields(user, { subject: 'Тема', description: 'Текст' });
-  const form = fakeForm(15);
+  const values: Record<string, string> = {};
+  const form = fakeForm(15, {}, values);
   applyTicketFields(form, fields);
-  assert.equal(form.getProperties?.()[B24_FIELDS.subject], 'Тема');
+  assert.equal(values[B24_FIELDS.subject], 'Тема');
+  assert.equal(values[B24_FIELDS.text], 'Текст');
   assert.equal(form.getProperties?.()[B24_FIELDS.appId], 'mytpu');
+  assert.equal(form.getProperties?.()[B24_FIELDS.corpLogin], 'student42');
+  assert.equal(form.getProperties?.()[B24_FIELDS.subject], undefined);
 
-  const other = fakeForm(14);
+  const otherValues: Record<string, string> = {};
+  const other = fakeForm(14, {}, otherValues);
   onFormShow(other);
   assert.equal(other.getProperties?.()[B24_FIELDS.corpLogin], undefined);
+  assert.equal(otherValues[B24_FIELDS.subject], undefined);
 });
 
 test('пустое свойство удаляется из формы', () => {
@@ -72,14 +95,11 @@ test('пустое свойство удаляется из формы', () => {
 });
 
 test('загрузка формы: ошибка сообщается, клик после load, поля очищаются после показа', () => {
-  type ShowHandler = (event: { detail: TicketForm }) => void;
+  type ShowHandler = (event: { detail: { object: TicketForm; type: string; data: Record<string, never> } }) => void;
   let show: ShowHandler | undefined;
   let clicks = 0;
   const scripts: { listeners: Record<string, () => void>; attributes: Record<string, string> }[] = [];
   const fakeDocument = {
-    addEventListener: (name: string, handler: ShowHandler) => {
-      if (name === 'b24:form:show') show = handler;
-    },
     createElement: (tag: string) => {
       const element: Record<string, unknown> = {
         dataset: {},
@@ -102,7 +122,15 @@ test('загрузка формы: ошибка сообщается, клик �
   };
   const globals = globalThis as { window?: unknown; document?: unknown };
   const timers: (() => void)[] = [];
-  globals.window = { setTimeout: (fn: () => void) => { timers.push(fn); return timers.length; } };
+  globals.window = {
+    setTimeout: (fn: () => void) => {
+      timers.push(fn);
+      return timers.length;
+    },
+    addEventListener: (name: string, handler: ShowHandler) => {
+      if (name === 'b24:form:show') show = handler;
+    },
+  };
   globals.document = fakeDocument;
   try {
     const errors: string[] = [];
@@ -120,15 +148,20 @@ test('загрузка формы: ошибка сообщается, клик �
     while (timers.length > 0) timers.shift()?.();
     assert.equal(clicks, 1);
 
-    const form = fakeForm(15);
-    show?.({ detail: form });
+    const values: Record<string, string> = {};
+    const form = fakeForm(15, {}, values);
+    show?.({ detail: { object: form, type: 'show', data: {} } });
     assert.equal(form.getProperties?.()[B24_FIELDS.corpLogin], 'student42');
-    assert.equal(form.getProperties?.()[B24_FIELDS.subject], 'Тема');
+    assert.equal(form.getProperties?.()[B24_FIELDS.appId], 'mytpu');
+    assert.equal(values[B24_FIELDS.subject], 'Тема');
+    assert.equal(values[B24_FIELDS.text], 'Черновик');
 
-    const next = fakeForm(15);
-    show?.({ detail: next });
+    const nextValues: Record<string, string> = {};
+    const next = fakeForm(15, {}, nextValues);
+    show?.({ detail: { object: next, type: 'show', data: {} } });
     assert.equal(next.getProperties?.()[B24_FIELDS.corpLogin], undefined);
-    assert.equal(next.getProperties?.()[B24_FIELDS.subject], undefined);
+    assert.equal(nextValues[B24_FIELDS.subject], undefined);
+    assert.equal(nextValues[B24_FIELDS.text], undefined);
   } finally {
     delete globals.window;
     delete globals.document;

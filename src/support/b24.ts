@@ -41,6 +41,12 @@ export interface TicketForm {
   identification?: { id?: string | number };
   getProperties?: () => Record<string, string>;
   setProperty?: (key: string, value: string) => void;
+  getFields?: () => TicketFormField[];
+}
+
+export interface TicketFormField {
+  name: string;
+  setValues?: (values: string[]) => void;
 }
 
 export interface OpenTicketOptions {
@@ -72,9 +78,18 @@ export function ticketFields(user: TicketUser, draft: TicketDraft): TicketField[
   return [...ticketUserFields(user), ...ticketDraftFields(draft)];
 }
 
-/** Применить поля к показанной форме: пустое значение удаляем из свойств (инструкция ТПУ). */
+/**
+ * Применить поля к показанной форме: видимые поля (тема/текст) — через контроллеры полей,
+ * скрытые параметры пользователя — через свойства формы; пустое свойство удаляем (инструкция ТПУ).
+ */
 export function applyTicketFields(form: TicketForm, fields: TicketField[]): void {
+  const controls = new Map((form.getFields?.() ?? []).map((field) => [field.name, field]));
   for (const field of fields) {
+    const control = controls.get(field.key);
+    if (control) {
+      if (field.value !== '') control.setValues?.([field.value]);
+      continue;
+    }
     if (field.value === '') {
       const props = form.getProperties?.();
       if (props && field.key in props) delete props[field.key];
@@ -108,8 +123,10 @@ function registerEventHandler(): void {
   const host = window as WindowWithGate;
   if (host.__mytpuFormShowRegistered) return;
   host.__mytpuFormShowRegistered = true;
-  document.addEventListener('b24:form:show', (event: Event) => {
-    const form = (event as CustomEvent).detail as TicketForm | undefined;
+  // Виджет шлёт событие на window, форма лежит в detail.object (detail = {object, type, data}).
+  window.addEventListener('b24:form:show', (event: Event) => {
+    const detail = (event as CustomEvent).detail as { object?: TicketForm } | undefined;
+    const form = detail?.object;
     if (form) onFormShow(form);
   });
 }
