@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { Chip } from '@/shared/ui/Card';
 import { Stepper } from '@/shared/ui/Stepper';
 import { useViewer } from '@/auth/session';
@@ -16,6 +18,7 @@ interface DraftCardProps {
 /** Черновик заявки: шаг «поля» → шаг «проверка» → форма ТПУ (popup Bitrix24). */
 export function DraftCard({ draft, onChange }: DraftCardProps) {
   const viewer = useViewer();
+  const [formError, setFormError] = useState<string | null>(null);
 
   function confirm() {
     onChange({ ...draft, status: 'confirmed' });
@@ -37,11 +40,23 @@ export function DraftCard({ draft, onChange }: DraftCardProps) {
             <button
               className="btn btn--contrast"
               type="button"
-              onClick={() => openTicketForm(viewer, { subject: draft.subject, description: draft.description })}
+              onClick={() => {
+                setFormError(null);
+                openTicketForm(
+                  viewer,
+                  { subject: draft.subject, description: draft.description },
+                  { onError: setFormError },
+                );
+              }}
             >
               Открыть форму ТПУ
             </button>
           </div>
+          {formError && (
+            <p className="draft__error" role="alert">
+              {formError}
+            </p>
+          )}
           <p className="draft__done">
             Форма открывается во всплывающем окне — проверьте поля и нажмите «Отправить» сами: помощник заявку не отправляет.
           </p>

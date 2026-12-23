@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import {
   B24_APP_ID,
   B24_FIELDS,
+  B24_LOAD_ERROR,
   applyTicketFields,
   onFormShow,
   openTicketForm,
@@ -70,10 +71,11 @@ test('пустое свойство удаляется из формы', () => {
   assert.equal(form.getProperties?.()[B24_FIELDS.corpLogin], 'old');
 });
 
-test('после показа формы поля пользователя и черновик очищаются из памяти', () => {
+test('загрузка формы: ошибка сообщается, клик после load, поля очищаются после показа', () => {
   type ShowHandler = (event: { detail: TicketForm }) => void;
   let show: ShowHandler | undefined;
   let clicks = 0;
+  const scripts: { listeners: Record<string, () => void> }[] = [];
   const fakeDocument = {
     addEventListener: (name: string, handler: ShowHandler) => {
       if (name === 'b24:form:show') show = handler;
@@ -81,11 +83,15 @@ test('после показа формы поля пользователя и ч
     createElement: (tag: string) => {
       const element: Record<string, unknown> = {
         dataset: {},
+        listeners: {},
         append: () => {},
         remove: () => {},
-        addEventListener: () => {},
+        addEventListener: (name: string, handler: () => void) => {
+          (element.listeners as Record<string, () => void>)[name] = handler;
+        },
       };
       if (tag === 'button') element.click = () => { clicks += 1; };
+      if (tag === 'script') scripts.push(element as unknown as { listeners: Record<string, () => void> });
       return element;
     },
     body: { append: () => {} },
@@ -94,7 +100,16 @@ test('после показа формы поля пользователя и ч
   globals.window = { setTimeout: (fn: () => void) => { fn(); return 0; } };
   globals.document = fakeDocument;
   try {
-    openTicketForm(user, { subject: 'Тема', description: 'Черновик' });
+    const errors: string[] = [];
+    openTicketForm(user, { subject: 'Тема', description: 'Черновик' }, { onError: (message) => errors.push(message) });
+    assert.equal(clicks, 0);
+    scripts[0].listeners.error();
+    assert.deepEqual(errors, [B24_LOAD_ERROR]);
+    assert.equal(clicks, 0);
+
+    openTicketForm(user, { subject: 'Тема', description: 'Черновик' }, { onError: (message) => errors.push(message) });
+    assert.equal(clicks, 0);
+    scripts[1].listeners.load();
     assert.equal(clicks, 1);
 
     const form = fakeForm(15);
