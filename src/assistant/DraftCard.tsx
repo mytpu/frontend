@@ -1,5 +1,7 @@
 import { Chip } from '@/shared/ui/Card';
 import { Stepper } from '@/shared/ui/Stepper';
+import { useViewer } from '@/auth/session';
+import { openTicketForm } from '@/support/b24';
 
 import type { Draft } from './useChat';
 
@@ -11,8 +13,10 @@ interface DraftCardProps {
   onChange: (draft: Draft) => void;
 }
 
-/** Черновик заявки: шаг «поля» → шаг «проверка». Отправки в help.tpu.ru пока нет. */
+/** Черновик заявки: шаг «поля» → шаг «проверка» → форма ТПУ (popup Bitrix24). */
 export function DraftCard({ draft, onChange }: DraftCardProps) {
+  const viewer = useViewer();
+
   function confirm() {
     onChange({ ...draft, status: 'confirmed' });
   }
@@ -23,14 +27,28 @@ export function DraftCard({ draft, onChange }: DraftCardProps) {
     <section className="draft">
       <header className="draft__head">
         <span className="draft__title">Заявка</span>
-        <Chip tone="demo">демо</Chip>
+        <Chip tone="info">форма ТПУ</Chip>
       </header>
 
       {draft.status === 'confirmed' ? (
-        <p className="draft__done">Черновик подтверждён для текущего сеанса.</p>
+        <>
+          <div className="draft__foot">
+            <span className="draft__hint">Проверьте тему и текст, откройте форму ТПУ и отправьте заявку сами.</span>
+            <button
+              className="btn btn--contrast"
+              type="button"
+              onClick={() => openTicketForm(viewer, { subject: draft.subject, description: draft.description })}
+            >
+              Открыть форму ТПУ
+            </button>
+          </div>
+          <p className="draft__done">
+            Форма открывается во всплывающем окне — проверьте поля и нажмите «Отправить» сами: помощник заявку не отправляет.
+          </p>
+        </>
       ) : (
         <Stepper
-          completeLabel="Подтвердить черновик"
+          completeLabel="Открыть форму ТПУ"
           blocked={!ready}
           onComplete={confirm}
           steps={[
@@ -56,10 +74,6 @@ export function DraftCard({ draft, onChange }: DraftCardProps) {
                       onChange={(event) => onChange({ ...draft, description: event.target.value })}
                     />
                   </label>
-
-                  <p className="draft__service">
-                    Куда: <strong>{draft.service}</strong>
-                  </p>
                 </>
               ),
             },
@@ -67,8 +81,6 @@ export function DraftCard({ draft, onChange }: DraftCardProps) {
               title: 'Проверка',
               content: (
                 <dl className="draft__review">
-                  <dt>Сервис</dt>
-                  <dd>{draft.service}</dd>
                   <dt>Тема</dt>
                   <dd>{draft.subject}</dd>
                   <dt>Описание</dt>
