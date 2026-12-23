@@ -19,12 +19,6 @@
 .map-scene {
   position: absolute;
   inset: 0;
-  /* Цвет обводки подписей улиц: подложка своей темы, а не белый/чёрный на глухую. */
-  --map-label-halo: rgba(243, 245, 246, 0.94);
-}
-
-:root[data-theme='graphite'] .map-scene {
-  --map-label-halo: rgba(12, 12, 14, 0.94);
 }
 
 .map-scene canvas {
@@ -37,34 +31,6 @@
 
 .map-scene canvas:active {
   cursor: grabbing;
-}
-
-/* Подписи улиц: HTML-слой над canvas, якоря проецируются из координат модели. */
-.map-labels {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  user-select: none;
-}
-
-.map-label {
-  position: absolute;
-  top: 0;
-  left: 0;
-  padding: 1px 3px;
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  visibility: hidden;
-  /* Обводка цветом подложки: подпись читается и на светлой крыше, и на тёмном графите. */
-  -webkit-text-stroke: 3px var(--map-label-halo);
-  paint-order: stroke fill;
-  will-change: transform;
 }
 
 /* Атрибуция улиц из OpenStreetMap: мелко в углу сцены, кликабельна. */
@@ -273,10 +239,5 @@
 
   .map__card {
     max-width: calc(100% - var(--space-6));
-  }
-
-  .map-label {
-    font-size: 11px;
-    -webkit-text-stroke-width: 2.5px;
   }
 }

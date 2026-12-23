@@ -58,6 +58,9 @@ export function CampusMapScene({ focus, route, onPick }: CampusMapSceneProps) {
     <div className="map-scene" ref={host} role="application" aria-label="3D-карта кампуса">
       {!ready && !error ? <MapPlaceholder label="Загружаем 3D-модель…" /> : null}
       {error ? <p className="map-scene__error">{error}</p> : null}
+      <a className="map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+        © OpenStreetMap
+      </a>
     </div>
   );
 }
