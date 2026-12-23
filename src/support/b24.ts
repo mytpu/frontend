@@ -88,7 +88,10 @@ function isForm15(form: TicketForm): boolean {
 /** Обработчик показа формы: код пришёл от ТПУ в инструкции; вызывается виджетом. */
 export function onFormShow(form: TicketForm): void {
   if (!isForm15(form) || currentFields.length === 0) return;
-  applyTicketFields(form, currentFields);
+  // Данные пользователя и черновик нужны только до подстановки в форму — в памяти их не держим.
+  const fields = currentFields;
+  currentFields = [];
+  applyTicketFields(form, fields);
 }
 
 interface WindowWithGate extends Window {
@@ -121,6 +124,7 @@ export function ensureTicketLoader(): void {
   loaderScript.addEventListener('error', () => {
     loaderScript?.remove();
     loaderScript = null;
+    currentFields = [];
   });
   serviceButton = document.createElement('button');
   serviceButton.type = 'button';
