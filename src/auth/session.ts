@@ -6,6 +6,8 @@ export interface Viewer {
   email: string;
   /** Фото из профиля ТПУ, если API начнёт его отдавать; иначе показываем инициалы. */
   photo?: string | null;
+  /** Логин студента из профиля ТПУ — для скрытого поля corp_login заявки. */
+  login?: string | null;
 }
 
 export const ViewerContext = createContext<Viewer | null>(null);
