@@ -75,7 +75,7 @@ test('загрузка формы: ошибка сообщается, клик �
   type ShowHandler = (event: { detail: TicketForm }) => void;
   let show: ShowHandler | undefined;
   let clicks = 0;
-  const scripts: { listeners: Record<string, () => void> }[] = [];
+  const scripts: { listeners: Record<string, () => void>; attributes: Record<string, string> }[] = [];
   const fakeDocument = {
     addEventListener: (name: string, handler: ShowHandler) => {
       if (name === 'b24:form:show') show = handler;
@@ -84,20 +84,25 @@ test('загрузка формы: ошибка сообщается, клик �
       const element: Record<string, unknown> = {
         dataset: {},
         listeners: {},
+        attributes: {},
         append: () => {},
         remove: () => {},
         addEventListener: (name: string, handler: () => void) => {
           (element.listeners as Record<string, () => void>)[name] = handler;
         },
+        hasAttribute: (name: string) => name in (element.attributes as Record<string, string>),
       };
       if (tag === 'button') element.click = () => { clicks += 1; };
-      if (tag === 'script') scripts.push(element as unknown as { listeners: Record<string, () => void> });
+      if (tag === 'script') {
+        scripts.push(element as unknown as { listeners: Record<string, () => void>; attributes: Record<string, string> });
+      }
       return element;
     },
     body: { append: () => {} },
   };
   const globals = globalThis as { window?: unknown; document?: unknown };
-  globals.window = { setTimeout: (fn: () => void) => { fn(); return 0; } };
+  const timers: (() => void)[] = [];
+  globals.window = { setTimeout: (fn: () => void) => { timers.push(fn); return timers.length; } };
   globals.document = fakeDocument;
   try {
     const errors: string[] = [];
@@ -110,6 +115,9 @@ test('загрузка формы: ошибка сообщается, клик �
     openTicketForm(user, { subject: 'Тема', description: 'Черновик' }, { onError: (message) => errors.push(message) });
     assert.equal(clicks, 0);
     scripts[1].listeners.load();
+    assert.equal(clicks, 0);
+    scripts[1].attributes['data-b24-loaded'] = 'true';
+    while (timers.length > 0) timers.shift()?.();
     assert.equal(clicks, 1);
 
     const form = fakeForm(15);

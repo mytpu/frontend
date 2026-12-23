@@ -117,9 +117,43 @@ function registerEventHandler(): void {
 let loaderScript: HTMLScriptElement | null = null;
 let serviceButton: HTMLButtonElement | null = null;
 let loaderContainer: HTMLDivElement | null = null;
-let loaderReady = false;
+let widgetReady = false;
 let pendingOpen: (() => void) | null = null;
 let pendingError: ((message: string) => void) | null = null;
+
+const BIND_POLL_MS = 50;
+const BIND_TIMEOUT_MS = 10_000;
+
+function failTicketLoader(): void {
+  const onError = pendingError;
+  loaderContainer?.remove();
+  loaderContainer = null;
+  loaderScript = null;
+  serviceButton = null;
+  widgetReady = false;
+  pendingOpen = null;
+  pendingError = null;
+  currentFields = [];
+  onError?.(B24_LOAD_ERROR);
+}
+
+/** Лоадер только подгружает app.bundle.js; обработчик клика появляется после loadForms (data-b24-loaded). */
+function waitForWidget(script: HTMLScriptElement, elapsed = 0): void {
+  if (loaderScript !== script) return;
+  if (script.hasAttribute('data-b24-loaded')) {
+    widgetReady = true;
+    const open = pendingOpen;
+    pendingOpen = null;
+    pendingError = null;
+    open?.();
+    return;
+  }
+  if (elapsed >= BIND_TIMEOUT_MS) {
+    failTicketLoader();
+    return;
+  }
+  window.setTimeout(() => waitForWidget(script, elapsed + BIND_POLL_MS), BIND_POLL_MS);
+}
 
 /** Лоадер и кнопку вставляем один раз; кнопку не пересоздаём (React её не трогает). */
 export function ensureTicketLoader(): void {
@@ -131,24 +165,9 @@ export function ensureTicketLoader(): void {
   script.dataset.b24Form = 'click/15/6p7pd6';
   script.dataset.skipMoving = 'true';
   script.addEventListener('load', () => {
-    loaderReady = true;
-    pendingError = null;
-    const open = pendingOpen;
-    pendingOpen = null;
-    open?.();
+    waitForWidget(script);
   });
-  script.addEventListener('error', () => {
-    const onError = pendingError;
-    loaderContainer?.remove();
-    loaderContainer = null;
-    loaderScript = null;
-    serviceButton = null;
-    loaderReady = false;
-    pendingOpen = null;
-    pendingError = null;
-    currentFields = [];
-    onError?.(B24_LOAD_ERROR);
-  });
+  script.addEventListener('error', failTicketLoader);
   loaderScript = script;
   const button = document.createElement('button');
   button.type = 'button';
@@ -168,12 +187,12 @@ export function openTicketForm(user: TicketUser, draft: TicketDraft, options: Op
   currentFields = ticketFields(user, draft);
   pendingError = options.onError ?? null;
   ensureTicketLoader();
-  if (loaderReady) {
+  if (widgetReady) {
     pendingError = null;
     serviceButton?.click();
     return;
   }
-  // Лоадер грузится асинхронно и вешает обработчик клика только после загрузки: ждём load, а не setTimeout 0.
+  // Виджет вешает обработчик клика только после загрузки app.bundle.js: ждём data-b24-loaded, а не load лоадера.
   pendingOpen = () => {
     serviceButton?.click();
   };
